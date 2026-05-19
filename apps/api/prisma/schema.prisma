@@ -1,0 +1,142 @@
+// PostgreSQL + Prisma — notificações in-app, push (Expo) e lembretes.
+// Migração: na pasta apps/api → npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Token Expo Push por aparelho, ligado ao cliente ISPBOX (mesmo id do JWT `sub`).
+model PushDevice {
+  id               String    @id @default(uuid()) @db.Uuid
+  clienteIspboxId  String    @map("cliente_ispbox_id") @db.VarChar(64)
+  expoPushToken    String    @map("expo_push_token") @db.VarChar(512)
+  platform         String    @db.VarChar(16) // ios | android | web
+  lastSeenAt       DateTime? @map("last_seen_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([clienteIspboxId, expoPushToken])
+  @@index([clienteIspboxId])
+  @@map("push_devices")
+}
+
+enum NotificationKind {
+  PROMOTION // propaganda / oferta
+  MAINTENANCE // manutenção / aviso técnico
+  PAYMENT_REMINDER // lembrete de fatura / pagamento
+  GENERAL
+}
+
+/// Aviso exibido na central do app (e opcionalmente disparado como push).
+model Notification {
+  id            String            @id @default(uuid()) @db.Uuid
+  kind          NotificationKind
+  title         String            @db.VarChar(200)
+  body          String            @db.Text
+  imageUrl      String?           @map("image_url") @db.VarChar(2048)
+  deepLink      String?           @map("deep_link") @db.VarChar(512)
+  /// true = todos os clientes; false = só ids em NotificationTarget
+  forEveryone   Boolean           @default(true) @map("for_everyone")
+  publishedAt   DateTime?         @map("published_at") @db.Timestamptz(6)
+  expiresAt     DateTime?         @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  targets NotificationTarget[]
+  reads   NotificationRead[]
+
+  @@index([publishedAt])
+  @@index([forEveryone])
+  @@map("notifications")
+}
+
+/// Quando forEveryone = false: lista de cliente_ispbox_id que devem ver o aviso.
+model NotificationTarget {
+  id               String       @id @default(uuid()) @db.Uuid
+  notificationId   String       @map("notification_id") @db.Uuid
+  clienteIspboxId  String       @map("cliente_ispbox_id") @db.VarChar(64)
+  notification     Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, clienteIspboxId])
+  @@index([clienteIspboxId])
+  @@map("notification_targets")
+}
+
+/// Estado de leitura por cliente (badge “não lidas”).
+model NotificationRead {
+  id               String       @id @default(uuid()) @db.Uuid
+  notificationId   String       @map("notification_id") @db.Uuid
+  clienteIspboxId  String       @map("cliente_ispbox_id") @db.VarChar(64)
+  readAt           DateTime?    @map("read_at") @db.Timestamptz(6)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, clienteIspboxId])
+  @@index([clienteIspboxId, readAt])
+  @@map("notification_reads")
+}
+
+enum ScheduledPushStatus {
+  PENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+/// Fila de lembretes (ex.: “3 dias antes do vencimento”) — worker lê e dispara push.
+model ScheduledPush {
+  id              String              @id @default(uuid()) @db.Uuid
+  clienteIspboxId String              @map("cliente_ispbox_id") @db.VarChar(64)
+  /// Ex.: invoice_reminder, payment_due_today
+  kind            String              @map("kind") @db.VarChar(64)
+  /// Ex.: { "cobrancaId": "73459", "vencimento": "2026-05-20" }
+  payload         Json?               @map("payload")
+  runAt           DateTime            @map("run_at") @db.Timestamptz(6)
+  sentAt          DateTime?           @map("sent_at") @db.Timestamptz(6)
+  status          ScheduledPushStatus @default(PENDING)
+  lastError       String?             @map("last_error") @db.VarChar(2000)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, runAt])
+  @@index([clienteIspboxId])
+  @@map("scheduled_pushes")
+}
+
+/// Usuário do painel admin (notificações e promoções).
+model AdminUser {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  name         String   @default("Administrador") @db.VarChar(120)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("admin_users")
+}
+
+/// Banner da home (carrossel de promoções).
+model Promotion {
+  id            String    @id @default(uuid()) @db.Uuid
+  title         String    @db.VarChar(200)
+  subtitle      String?   @db.VarChar(500)
+  /// Caminho relativo servido em `/uploads/...` (ex.: promotions/abc.jpg)
+  imagePath     String    @map("image_path") @db.VarChar(512)
+  linkUrl       String?   @map("link_url") @db.VarChar(2048)
+  sortOrder     Int       @default(0) @map("sort_order")
+  active        Boolean   @default(true)
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([active, sortOrder])
+  @@index([publishedAt])
+  @@map("promotions")
+}

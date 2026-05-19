@@ -1,0 +1,23 @@
+{
+  "titulo": "Referência OAuth2 API ISPBOX V2 (sem segredos no repositório)",
+  "observacao": "Use ISPBOX_CLIENT_ID e ISPBOX_CLIENT_SECRET apenas no arquivo .env da API, nunca versionados.",
+  "token": {
+    "method": "POST",
+    "url": "/api/v2/auth/token/{requestId}",
+    "requestId_padrao_postman": "ispbox",
+    "header": { "X-Request-ID": "ispbox" },
+    "body_content_type": "application/x-www-form-urlencoded",
+    "body_fields": [
+      "client_id",
+      "client_secret",
+      "grant_type=client_credentials",
+      "scope"
+    ]
+  },
+  "refresh": {
+    "method": "POST",
+    "url": "/api/v2/auth/token/{requestId}",
+    "body_fields": ["client_id", "client_secret", "grant_type=refresh_token", "refresh_token"]
+  },
+  "grant_types": ["client_credentials", "refresh_token"]
+}

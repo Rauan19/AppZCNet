@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface": "#1b1b1f",
+                        "on-primary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "outline": "#757684",
+                        "inverse-primary": "#bac3ff",
+                        "surface-container-highest": "#e4e1e7",
+                        "on-primary-container": "#fffbff",
+                        "on-secondary-container": "#2c3389",
+                        "surface-container-low": "#f6f2f8",
+                        "surface-bright": "#fbf8fe",
+                        "secondary-fixed-dim": "#bec2ff",
+                        "on-primary-fixed": "#00105a",
+                        "on-error": "#ffffff",
+                        "surface-tint": "#4456b6",
+                        "on-background": "#1b1b1f",
+                        "tertiary-fixed": "#e0e2ef",
+                        "inverse-on-surface": "#f3f0f5",
+                        "surface-container-high": "#eae7ed",
+                        "on-surface-variant": "#454652",
+                        "primary-container": "#5b6dcf",
+                        "primary-fixed-dim": "#bac3ff",
+                        "outline-variant": "#c5c5d4",
+                        "primary-fixed": "#dee0ff",
+                        "surface": "#fbf8fe",
+                        "tertiary-container": "#71747f",
+                        "tertiary": "#585c66",
+                        "error": "#ba1a1a",
+                        "background": "#fbf8fe",
+                        "primary": "#4153b4",
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-surface": "#303034",
+                        "on-secondary-fixed": "#010568",
+                        "secondary": "#4e56ac",
+                        "surface-container": "#f0edf2",
+                        "on-tertiary": "#ffffff",
+                        "surface-dim": "#dcd9de",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed": "#181b24",
+                        "on-secondary-fixed-variant": "#363d93",
+                        "secondary-fixed": "#e0e0ff",
+                        "surface-variant": "#e4e1e7",
+                        "on-tertiary-container": "#fefcff",
+                        "on-tertiary-fixed-variant": "#434751",
+                        "secondary-container": "#99a1fd",
+                        "on-error-container": "#93000a",
+                        "on-primary-fixed-variant": "#293d9d",
+                        "tertiary-fixed-dim": "#c3c6d2"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-margin": "24px",
+                        "section-padding": "40px",
+                        "stack-gap-md": "16px",
+                        "card-padding": "24px",
+                        "stack-gap-sm": "8px",
+                        "stack-gap-lg": "32px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "title-sm": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "body-md": ["Manrope"],
+                        "display-lg": ["Manrope"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #fbf8fe;
+            color: #1b1b1f;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-body-md text-body-md selection:bg-primary-fixed selection:text-on-primary-fixed">
+<main class="flex-grow flex flex-col items-center justify-center px-container-margin py-section-padding">
+<div class="w-full max-w-md bg-surface-container-lowest rounded-xl p-card-padding shadow-[0_4px_30px_rgba(65,83,180,0.04)] border border-surface-variant/20">
+<header class="flex flex-col items-center mb-stack-gap-lg">
+<img alt="Logo Zcnet" class="h-12 w-auto mb-stack-gap-md" data-alt="A professional and sleek corporate logo for Zcnet, featuring modern typography with a clean, tech-oriented aesthetic. The logo is set against a pure white background, reflecting a high-key light mode environment. The color palette incorporates deep blues and soft purple accents, symbolizing connectivity and innovation. The overall feel is minimalist, premium, and trustworthy, perfectly aligned with a modern telecommunications provider." src="https://lh3.googleusercontent.com/aida/ADBb0uhGBQXjBBJkagzIzxEcdt8Zf3aBrqtw3S1hbrTB6bNs6KfnTxjjO6B9sR9aKcl2Fquzv6ubwjgNf2A9D1is4GqP6JmvLWq4LGDAtkMqeIn5NIkndGEO9S2W-k1IaeDTnPlb-7ObifLJFUK7tBPAZ-AevO2jimRdXk7hI7RYh9MP10pMjYVk_Qu8E2Dt2NeTlYfx74g_XzOb-Ivo9mVG96W36F9Lm69-Rf1MaWnR-AFjyKf_9SteRJOFmKCN2jF5KmOGcFg1hhn7nQ"/>
+<h1 class="font-headline-md text-headline-md text-on-surface text-center">Bem-vindo de volta</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2 text-center">Acesse sua conta para gerenciar sua conexão</p>
+</header>
+<form class="space-y-stack-gap-md">
+<div class="space-y-stack-gap-sm">
+<label class="block font-label-caps text-label-caps text-on-surface-variant ml-1" for="cpf">CPF</label>
+<div class="relative">
+<input class="w-full h-14 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all font-body-md placeholder:text-outline-variant" id="cpf" placeholder="000.000.000-00" type="text"/>
+<span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-outline-variant">person</span>
+</div>
+</div>
+<div class="space-y-stack-gap-sm">
+<div class="flex justify-between items-center px-1">
+<label class="block font-label-caps text-label-caps text-on-surface-variant" for="password">Senha</label>
+<a class="font-label-caps text-label-caps text-primary hover:underline" href="#">Esqueci minha senha</a>
+</div>
+<div class="relative">
+<input class="w-full h-14 px-4 rounded-lg border border-outline-variant bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all font-body-md placeholder:text-outline-variant" id="password" placeholder="••••••••" type="password"/>
+<button class="absolute right-4 top-1/2 -translate-y-1/2 text-outline-variant hover:text-primary transition-colors focus:outline-none" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full h-[56px] bg-primary text-on-primary font-title-sm text-title-sm rounded-lg hover:bg-primary-container active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/10" type="submit">
+                        Entrar
+                        <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</form>
+<footer class="mt-stack-gap-lg pt-stack-gap-md border-t border-surface-variant/30 flex flex-col items-center">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Não tem conta? 
+                    <a class="text-primary font-title-sm text-sm hover:underline ml-1" href="#">Cadastre-se</a>
+</p>
+</footer>
+</div>
+<div class="mt-12 flex items-center gap-6 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
+<span class="material-symbols-outlined text-outline">wifi</span>
+<span class="material-symbols-outlined text-outline">shield</span>
+<span class="material-symbols-outlined text-outline">speed</span>
+</div>
+</main>
+<div class="fixed top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary/20"></div>
+</body></html>

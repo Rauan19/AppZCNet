@@ -1,0 +1,27 @@
+{
+  "name": "zcnet-provedor-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/api"
+  ],
+  "scripts": {
+    "mobile": "node scripts/expo-start.cjs",
+    "mobile:clear": "node scripts/expo-start.cjs -c",
+    "api": "npm run start:dev -w api",
+    "db:up": "npm run docker:up -w api",
+    "db:setup": "npm run docker:up -w api && npm run prisma:generate -w api && npm run prisma:push -w api && npm run prisma:seed -w api",
+    "api:ispbox-token": "npm run ispbox:token -w api",
+    "ispbox:token": "npm run ispbox:token -w api",
+    "mobile:install": "node scripts/reinstall-mobile-deps.cjs",
+    "mobile:reinstall": "node scripts/reinstall-mobile-deps.cjs"
+  },
+  "dependencies": {
+    "@nestjs/platform-express": "^11.0.1"
+  },
+  "overrides": {
+    "@expo/cli": "54.0.24"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.2"
+  }
+}

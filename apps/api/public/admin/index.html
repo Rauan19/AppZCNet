@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ZCnet — Painel Admin</title>
+  <style>
+    :root { --bg:#0f0f14; --card:#1a1a24; --border:#2c2c3a; --primary:#3B59D9; --text:#ececf4; --muted:#9a9aae; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 1.5rem; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin-bottom: 24px; font-size: 0.9rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 12px 0 4px; }
+    input, textarea, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #12121a; color: var(--text); }
+    textarea { min-height: 80px; resize: vertical; }
+    button { cursor: pointer; border: none; border-radius: 999px; padding: 10px 18px; font-weight: 600; margin-right: 8px; margin-top: 8px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #c62828; color: #fff; }
+    .btn-edit { background: transparent; border: 1px solid var(--primary); color: #a8b8ff; }
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .hidden { display: none !important; }
+    .item { border-top: 1px solid var(--border); padding: 12px 0; }
+    .item:first-child { border-top: none; }
+    .err { color: #ff6b6b; font-size: 0.85rem; margin-top: 8px; }
+    .ok { color: #34d399; font-size: 0.85rem; margin-top: 8px; }
+    img.thumb { max-width: 200px; max-height: 100px; border-radius: 8px; margin-top: 8px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    #appBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loginView">
+      <h1>Painel ZCnet</h1>
+      <p class="sub">Acesso restrito — notificações e promoções para o app do cliente.</p>
+      <div class="card">
+        <label>E-mail</label>
+        <input id="loginEmail" type="email" value="admin@zcnet.local" />
+        <label>Senha</label>
+        <input id="loginPass" type="password" value="admin123" />
+        <button class="btn-primary" type="button" id="btnLogin">Entrar</button>
+        <p id="loginErr" class="err hidden"></p>
+      </div>
+    </div>
+
+    <div id="dashView" class="hidden">
+      <div id="appBar">
+        <div><strong id="adminName">Admin</strong></div>
+        <button class="btn-ghost" type="button" id="btnLogout">Sair</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="notif" type="button">Notificações</button>
+        <button class="tab" data-tab="promo" type="button">Promoções (banners)</button>
+        <button class="tab" data-tab="push" type="button">Push (teste)</button>
+      </div>
+
+      <div id="tabNotif">
+        <div class="card">
+          <h2 id="notifFormTitle" style="margin:0 0 12px;font-size:1.1rem">Nova notificação</h2>
+          <input type="hidden" id="nEditId" value="" />
+          <label>Tipo</label>
+          <select id="nKind">
+            <option value="geral">Geral</option>
+            <option value="promo">Promoção</option>
+            <option value="manutencao">Manutenção</option>
+            <option value="pagamento">Pagamento / fatura</option>
+          </select>
+          <label>Título</label>
+          <input id="nTitle" />
+          <label>Mensagem</label>
+          <textarea id="nBody"></textarea>
+          <label class="row"><input type="checkbox" id="nEveryone" checked /> Enviar para todos os clientes</label>
+          <p class="sub" style="margin:0 0 12px">Ao publicar, todos os clientes com app registrado recebem <strong>push</strong> e o aviso na aba Avisos.</p>
+          <button class="btn-primary" type="button" id="btnSaveNotif">Publicar aviso + push</button>
+          <button class="btn-ghost hidden" type="button" id="btnCancelNotif">Cancelar edição</button>
+          <p id="notifMsg" class="ok hidden"></p>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.1rem">Avisos publicados</h2>
+          <div id="notifList"></div>
+        </div>
+      </div>
+
+      <div id="tabPush" class="hidden">
+        <div class="card">
+          <h2 style="margin:0 0 8px;font-size:1.1rem">Enviar push de teste</h2>
+          <p class="sub" style="margin:0 0 16px">
+            O cliente precisa ter aberto o app no celular, feito login e aceito notificações.
+            Deixe o ID do cliente vazio para enviar a todos os aparelhos registrados.
+          </p>
+          <label>Título da notificação</label>
+          <input id="pushTitle" value="Teste ZCnet" />
+          <label>Mensagem</label>
+          <textarea id="pushBody" style="min-height:60px">Push de teste do painel admin.</textarea>
+          <label>ID do cliente ISPBOX (opcional)</label>
+          <input id="pushClienteId" placeholder="Ex.: 12345 — vazio = todos" />
+          <p id="pushStats" class="sub" style="margin:12px 0;padding:12px;background:#12121a;border-radius:8px;border:1px solid var(--border)">
+            Carregando aparelhos registrados…
+          </p>
+          <button class="btn-ghost" type="button" id="btnRefreshPushStats">Atualizar lista</button>
+          <button class="btn-primary" type="button" id="btnTestPush">Enviar push de teste</button>
+          <p id="pushMsg" class="ok hidden"></p>
+        </div>
+      </div>
+
+      <div id="tabPromo" class="hidden">
+        <div class="card">
+          <h2 id="promoFormTitle" style="margin:0 0 12px;font-size:1.1rem">Nova promoção (carrossel da home)</h2>
+          <input type="hidden" id="pEditId" value="" />
+          <label>Título</label>
+          <input id="pTitle" />
+          <label>Subtítulo (opcional)</label>
+          <input id="pSubtitle" />
+          <label>Link ao tocar (opcional)</label>
+          <input id="pLink" placeholder="https://..." />
+          <label>Ordem (menor = primeiro)</label>
+          <input id="pOrder" type="number" value="0" />
+          <label class="row"><input type="checkbox" id="pActive" checked /> Promoção ativa no app</label>
+          <label>Imagem do banner</label>
+          <input id="pFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif" />
+          <p id="pImageHint" class="sub" style="margin:8px 0 0">1) Escolha JPG/PNG → aguarde “Imagem enviada!” → 2) Preencha o título → 3) Salvar. Ao publicar, todos recebem <strong>push</strong> + aviso na aba Avisos e o banner na home.</p>
+          <img id="pPreview" class="thumb hidden" alt="" />
+          <input type="hidden" id="pImagePath" />
+          <button class="btn-primary" type="button" id="btnSavePromo">Salvar promoção + push</button>
+          <button class="btn-ghost hidden" type="button" id="btnCancelPromo">Cancelar edição</button>
+          <p id="promoMsg" class="ok hidden"></p>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.1rem">Promoções ativas</h2>
+          <div id="promoList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'zcnet_admin_token';
+    const api = () => window.location.origin;
+
+    function token() { return localStorage.getItem(TOKEN_KEY); }
+    function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
+    function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+
+    async function apiJson(path, opts = {}) {
+      const headers = new Headers(opts.headers || {});
+      if (token()) headers.set('Authorization', 'Bearer ' + token());
+      if (opts.body && !(opts.body instanceof FormData)) {
+        headers.set('Content-Type', 'application/json');
+      }
+      const res = await fetch(api() + path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const m = data.message;
+        const text = Array.isArray(m) ? m.join(', ') : (m || data.error || 'Erro ' + res.status);
+        throw new Error(text);
+      }
+      return data;
+    }
+
+    function show(el, on) { document.getElementById(el).classList.toggle('hidden', !on); }
+
+    const KIND_LABELS = {
+      geral: 'Geral', promo: 'Promoção', manutencao: 'Manutenção', pagamento: 'Pagamento',
+      GENERAL: 'Geral', PROMOTION: 'Promoção', MAINTENANCE: 'Manutenção', PAYMENT_REMINDER: 'Pagamento',
+    };
+
+    function kindToForm(kind) {
+      const m = { PROMOTION: 'promo', MAINTENANCE: 'manutencao', PAYMENT_REMINDER: 'pagamento', GENERAL: 'geral' };
+      return m[kind] || kind || 'geral';
+    }
+
+    function resetNotifForm() {
+      document.getElementById('nEditId').value = '';
+      document.getElementById('notifFormTitle').textContent = 'Nova notificação';
+      document.getElementById('btnSaveNotif').textContent = 'Publicar aviso';
+      show('btnCancelNotif', false);
+      document.getElementById('nKind').value = 'geral';
+      document.getElementById('nTitle').value = '';
+      document.getElementById('nBody').value = '';
+      document.getElementById('nEveryone').checked = true;
+    }
+
+    function resetPromoForm() {
+      document.getElementById('pEditId').value = '';
+      document.getElementById('promoFormTitle').textContent = 'Nova promoção (carrossel da home)';
+      document.getElementById('btnSavePromo').textContent = 'Salvar promoção';
+      show('btnCancelPromo', false);
+      document.getElementById('pTitle').value = '';
+      document.getElementById('pSubtitle').value = '';
+      document.getElementById('pLink').value = '';
+      document.getElementById('pOrder').value = '0';
+      document.getElementById('pActive').checked = true;
+      document.getElementById('pImagePath').value = '';
+      document.getElementById('pFile').value = '';
+      document.getElementById('pPreview').classList.add('hidden');
+    }
+
+    function msg(id, text, err) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = err ? 'err' : 'ok';
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), err ? 10000 : 5000);
+    }
+
+    document.getElementById('btnLogin').onclick = async () => {
+      try {
+        const data = await apiJson('/admin/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPass').value,
+          }),
+        });
+        setToken(data.accessToken);
+        document.getElementById('adminName').textContent = data.admin?.name || data.admin?.email || 'Admin';
+        show('loginView', false);
+        show('dashView', true);
+        await loadAll();
+      } catch (e) {
+        const el = document.getElementById('loginErr');
+        el.textContent = e.message;
+        el.classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('btnLogout').onclick = () => {
+      clearToken();
+      show('dashView', false);
+      show('loginView', true);
+    };
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        show('tabNotif', btn.dataset.tab === 'notif');
+        show('tabPromo', btn.dataset.tab === 'promo');
+        show('tabPush', btn.dataset.tab === 'push');
+        if (btn.dataset.tab === 'push') loadPushStats();
+      };
+    });
+
+    async function loadPushStats() {
+      const el = document.getElementById('pushStats');
+      try {
+        const s = await apiJson('/admin/push/stats');
+        let html =
+          '<strong>Aparelhos registrados:</strong> ' +
+          (s.totalDevices ?? 0) +
+          ' · <strong>Clientes:</strong> ' +
+          (s.totalClientes ?? 0);
+        if ((s.totalDevices ?? 0) === 0) {
+          html +=
+            '<br><span style="color:#ffb74d">Nenhum token ainda. No celular: login → Conta → “Registrar notificações”. Android: use build EAS, não Expo Go.</span>';
+        } else if (s.recent?.length) {
+          html += '<br><span class="sub">Últimos: ';
+          html += s.recent
+            .map(
+              (r) =>
+                'cliente ' +
+                r.clienteIspboxId +
+                ' (' +
+                r.platform +
+                ')',
+            )
+            .join(' · ');
+          html += '</span>';
+        }
+        el.innerHTML = html;
+      } catch (e) {
+        el.innerHTML = '<span class="err">' + e.message + '</span>';
+      }
+    }
+
+    document.getElementById('btnRefreshPushStats').onclick = () => loadPushStats();
+
+    document.getElementById('btnTestPush').onclick = async () => {
+      const btn = document.getElementById('btnTestPush');
+      const title = document.getElementById('pushTitle').value.trim();
+      const body = document.getElementById('pushBody').value.trim();
+      const clienteIspboxId = document.getElementById('pushClienteId').value.trim();
+      if (!title || !body) {
+        msg('pushMsg', 'Preencha título e mensagem.', true);
+        return;
+      }
+      try {
+        btn.disabled = true;
+        const payload = { title, body };
+        if (clienteIspboxId) payload.clienteIspboxId = clienteIspboxId;
+        const result = await apiJson('/admin/push/test', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        const text =
+          `Enviados: ${result.sent ?? 0} · Falhas: ${result.failed ?? 0} · Ignorados: ${result.skipped ?? 0}`;
+        if ((result.sent ?? 0) === 0) {
+          msg('pushMsg', text + ' — Nenhum aparelho registrado? Peça ao cliente abrir o app e aceitar notificações.', true);
+        } else {
+          msg('pushMsg', text, false);
+        }
+        await loadPushStats();
+      } catch (e) {
+        msg('pushMsg', e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function startEditNotif(n) {
+      document.getElementById('nEditId').value = n.id;
+      document.getElementById('notifFormTitle').textContent = 'Editar notificação';
+      document.getElementById('btnSaveNotif').textContent = 'Salvar alterações';
+      show('btnCancelNotif', true);
+      document.getElementById('nKind').value = kindToForm(n.kind);
+      document.getElementById('nTitle').value = n.title || '';
+      document.getElementById('nBody').value = n.body || '';
+      document.getElementById('nEveryone').checked = n.forEveryone !== false;
+      document.getElementById('tabNotif').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function loadNotifs() {
+      const list = await apiJson('/admin/notificacoes');
+      const box = document.getElementById('notifList');
+      box.innerHTML = list.length ? '' : '<p class="sub">Nenhum aviso ainda.</p>';
+      list.forEach((n) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const kindLabel = KIND_LABELS[n.kind] || n.kind;
+        const bodyPreview = (n.body || '').length > 120 ? n.body.slice(0, 120) + '…' : (n.body || '');
+        div.innerHTML = `<strong>${n.title}</strong> <span class="sub">(${kindLabel})</span><br><span class="sub">${bodyPreview}</span>`;
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+        const edit = document.createElement('button');
+        edit.className = 'btn-edit';
+        edit.textContent = 'Editar';
+        edit.type = 'button';
+        edit.onclick = () => startEditNotif(n);
+        const del = document.createElement('button');
+        del.className = 'btn-danger';
+        del.textContent = 'Excluir';
+        del.type = 'button';
+        del.onclick = async () => {
+          if (!confirm('Excluir este aviso?')) return;
+          if (document.getElementById('nEditId').value === n.id) resetNotifForm();
+          await apiJson('/admin/notificacoes/' + n.id, { method: 'DELETE' });
+          loadNotifs();
+        };
+        actions.append(edit, del);
+        div.appendChild(actions);
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById('btnCancelNotif').onclick = () => resetNotifForm();
+
+    document.getElementById('btnSaveNotif').onclick = async () => {
+      const editId = document.getElementById('nEditId').value.trim();
+      const payload = {
+        kind: document.getElementById('nKind').value,
+        title: document.getElementById('nTitle').value.trim(),
+        body: document.getElementById('nBody').value.trim(),
+        forEveryone: document.getElementById('nEveryone').checked,
+        publishNow: true,
+      };
+      if (!payload.title || !payload.body) {
+        msg('notifMsg', 'Preencha título e mensagem.', true);
+        return;
+      }
+      try {
+        if (editId) {
+          await apiJson('/admin/notificacoes/' + editId, { method: 'PATCH', body: JSON.stringify(payload) });
+          msg('notifMsg', 'Aviso atualizado!', false);
+        } else {
+          await apiJson('/admin/notificacoes', { method: 'POST', body: JSON.stringify(payload) });
+          msg('notifMsg', 'Aviso publicado!', false);
+        }
+        resetNotifForm();
+        await loadNotifs();
+        document.getElementById('notifList').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) { msg('notifMsg', e.message, true); }
+    };
+
+    async function uploadPromoImage() {
+      const file = document.getElementById('pFile').files[0];
+      if (!file) {
+        throw new Error('Selecione uma imagem do banner (JPG ou PNG).');
+      }
+      const fd = new FormData();
+      fd.append('file', file);
+      const data = await apiJson('/admin/promocoes/upload', { method: 'POST', body: fd });
+      if (!data.imagePath) {
+        throw new Error('Falha ao enviar a imagem. Tente outro arquivo.');
+      }
+      document.getElementById('pImagePath').value = data.imagePath;
+      const prev = document.getElementById('pPreview');
+      prev.src = api() + '/uploads/' + data.imagePath;
+      prev.classList.remove('hidden');
+      return data.imagePath;
+    }
+
+    document.getElementById('pFile').onchange = async () => {
+      const file = document.getElementById('pFile').files[0];
+      const prev = document.getElementById('pPreview');
+      if (!file) {
+        prev.classList.add('hidden');
+        return;
+      }
+      prev.src = URL.createObjectURL(file);
+      prev.classList.remove('hidden');
+      try {
+        msg('promoMsg', 'Enviando imagem…', false);
+        await uploadPromoImage();
+        msg('promoMsg', 'Imagem enviada! Agora clique em Salvar promoção.', false);
+      } catch (e) {
+        document.getElementById('pImagePath').value = '';
+        document.getElementById('pFile').value = '';
+        prev.classList.add('hidden');
+        msg('promoMsg', e.message, true);
+      }
+    };
+
+    function startEditPromo(p) {
+      document.getElementById('pEditId').value = p.id;
+      document.getElementById('promoFormTitle').textContent = 'Editar promoção';
+      document.getElementById('btnSavePromo').textContent = 'Salvar alterações';
+      show('btnCancelPromo', true);
+      document.getElementById('pTitle').value = p.title || '';
+      document.getElementById('pSubtitle').value = p.subtitle || '';
+      document.getElementById('pLink').value = p.linkUrl || '';
+      document.getElementById('pOrder').value = String(p.sortOrder ?? 0);
+      document.getElementById('pActive').checked = p.active !== false;
+      document.getElementById('pImagePath').value = p.imagePath || '';
+      document.getElementById('pFile').value = '';
+      const prev = document.getElementById('pPreview');
+      if (p.imagePath) {
+        prev.src = api() + '/uploads/' + p.imagePath;
+        prev.classList.remove('hidden');
+      } else {
+        prev.classList.add('hidden');
+      }
+      document.getElementById('tabPromo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function loadPromos() {
+      const list = await apiJson('/admin/promocoes');
+      const box = document.getElementById('promoList');
+      box.innerHTML = list.length ? '' : '<p class="sub">Nenhuma promoção ainda.</p>';
+      list.forEach((p) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const img = p.imagePath ? `<img class="thumb" src="${api()}/uploads/${p.imagePath}" alt="" />` : '';
+        div.innerHTML = `<strong>${p.title}</strong> ${p.active ? '' : '(inativa)'}<br>${img}`;
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+        const edit = document.createElement('button');
+        edit.className = 'btn-edit';
+        edit.textContent = 'Editar';
+        edit.type = 'button';
+        edit.onclick = () => startEditPromo(p);
+        const del = document.createElement('button');
+        del.className = 'btn-danger';
+        del.textContent = 'Excluir';
+        del.type = 'button';
+        del.onclick = async () => {
+          if (!confirm('Excluir promoção?')) return;
+          if (document.getElementById('pEditId').value === p.id) resetPromoForm();
+          await apiJson('/admin/promocoes/' + p.id, { method: 'DELETE' });
+          loadPromos();
+        };
+        actions.append(edit, del);
+        div.appendChild(actions);
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById('btnCancelPromo').onclick = () => resetPromoForm();
+
+    document.getElementById('btnSavePromo').onclick = async () => {
+      const btn = document.getElementById('btnSavePromo');
+      const editId = document.getElementById('pEditId').value.trim();
+      const title = document.getElementById('pTitle').value.trim();
+      let imagePath = document.getElementById('pImagePath').value.trim();
+      const hasNewFile = document.getElementById('pFile').files?.[0];
+
+      if (!title) {
+        msg('promoMsg', 'Informe o título da promoção.', true);
+        return;
+      }
+      if (!editId && !imagePath && !hasNewFile) {
+        msg('promoMsg', 'Selecione uma imagem do banner (JPG ou PNG).', true);
+        return;
+      }
+
+      try {
+        btn.disabled = true;
+        if (hasNewFile && !imagePath) {
+          msg('promoMsg', 'Enviando imagem…', false);
+          imagePath = await uploadPromoImage();
+        }
+        if (!imagePath) {
+          msg('promoMsg', 'Aguarde o envio da imagem ou selecione outro arquivo.', true);
+          return;
+        }
+        const payload = {
+          title,
+          subtitle: document.getElementById('pSubtitle').value.trim() || null,
+          linkUrl: document.getElementById('pLink').value.trim() || null,
+          sortOrder: Number(document.getElementById('pOrder').value) || 0,
+          active: document.getElementById('pActive').checked,
+          publishNow: true,
+          imagePath,
+        };
+        if (editId) {
+          await apiJson('/admin/promocoes/' + editId, { method: 'PATCH', body: JSON.stringify(payload) });
+          msg('promoMsg', 'Promoção atualizada!', false);
+        } else {
+          await apiJson('/admin/promocoes', { method: 'POST', body: JSON.stringify(payload) });
+          msg('promoMsg', 'Promoção salva!', false);
+        }
+        resetPromoForm();
+        await Promise.all([loadPromos(), loadNotifs()]);
+        document.getElementById('promoList').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        msg('promoMsg', e.message || 'Erro ao salvar promoção.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    async function loadAll() {
+      await Promise.all([loadNotifs(), loadPromos()]);
+    }
+
+    if (token()) {
+      show('loginView', false);
+      show('dashView', true);
+      loadAll().catch(() => { clearToken(); show('dashView', false); show('loginView', true); });
+    }
+  </script>
+</body>
+</html>

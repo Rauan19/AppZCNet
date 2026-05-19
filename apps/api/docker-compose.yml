@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: zcnet-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zcnet
+      POSTGRES_PASSWORD: zcnet_dev
+      POSTGRES_DB: zcnet_cliente
+    ports:
+      # 5437 no host evita conflito com PostgreSQL local na 5432
+      - '5437:5432'
+    volumes:
+      - zcnet_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U zcnet -d zcnet_cliente']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  zcnet_pgdata:
