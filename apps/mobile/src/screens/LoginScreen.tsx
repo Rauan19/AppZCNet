@@ -25,21 +25,14 @@ export function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const [cpf, setCpf] = useState('');
-  const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [cpfFocused, setCpfFocused] = useState(false);
-  const [pinFocused, setPinFocused] = useState(false);
 
   async function onContinuar() {
     const cpfDigits = digitsOnly(cpf);
-    const pinDigits = digitsOnly(pin);
 
     if (cpfDigits.length !== 11) {
       Alert.alert('CPF', 'Digite os 11 números do CPF.');
-      return;
-    }
-    if (pinDigits.length !== 4) {
-      Alert.alert('PIN', 'Digite seu PIN de 4 dígitos.');
       return;
     }
 
@@ -66,7 +59,7 @@ export function LoginScreen() {
     try {
       const res = await apiFetch('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ cpf: cpfDigits, pin: pinDigits }),
+        body: JSON.stringify({ cpf: cpfDigits }),
       });
       const data = (await res.json().catch(() => ({}))) as Record<
         string,
@@ -135,7 +128,6 @@ export function LoginScreen() {
   }
 
   const cpfDone = digitsOnly(cpf).length === 11;
-  const pinDone = digitsOnly(pin).length === 4;
 
   return (
     <KeyboardAvoidingView
@@ -173,8 +165,7 @@ export function LoginScreen() {
           <Text style={styles.eyebrow}>Área do cliente</Text>
           <Text style={styles.headline}>Bem-vindo de volta</Text>
           <Text style={styles.lead}>
-            Use seu CPF e o PIN que você cadastrou com a Zcnet para ver faturas e
-            avisos.
+            Digite seu CPF para acessar faturas, avisos e o suporte da Zcnet.
           </Text>
         </View>
 
@@ -201,32 +192,6 @@ export function LoginScreen() {
               textContentType="none"
               autoComplete="off"
               accessibilityLabel="CPF"
-              returnKeyType="next"
-            />
-          </View>
-
-          <View style={[styles.field, styles.fieldGap]}>
-            <Text style={styles.label}>PIN</Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.inputPin,
-                pinFocused && styles.inputFocused,
-                pinDone && styles.inputValid,
-              ]}
-              placeholder="• • • •"
-              placeholderTextColor="rgba(255,255,255,0.32)"
-              keyboardType="number-pad"
-              value={pin}
-              onChangeText={(t) => setPin(digitsOnly(t).slice(0, 4))}
-              maxLength={4}
-              secureTextEntry
-              autoCorrect={false}
-              autoCapitalize="none"
-              selectionColor={colors.primary}
-              onFocus={() => setPinFocused(true)}
-              onBlur={() => setPinFocused(false)}
-              accessibilityLabel="PIN de quatro dígitos"
               returnKeyType="done"
               onSubmitEditing={onContinuar}
             />
@@ -241,7 +206,7 @@ export function LoginScreen() {
             onPress={onContinuar}
             disabled={loading}
             accessibilityRole="button"
-            accessibilityLabel="Continuar para entrar"
+            accessibilityLabel="Entrar com CPF"
             accessibilityState={{ busy: loading }}
           >
             {loading ? (
@@ -308,13 +273,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoWrap: {
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    marginBottom: 8,
+    width: '100%',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    marginBottom: 12,
   },
   logo: {
-    width: 260,
-    height: 96,
+    width: 340,
+    height: 126,
     maxWidth: '100%',
   },
   eyebrow: {
@@ -360,9 +327,6 @@ const styles = StyleSheet.create({
     }),
   },
   field: {},
-  fieldGap: {
-    marginTop: 22,
-  },
   label: {
     fontFamily: typography.fontFamilySemiBold,
     fontSize: 13,
@@ -381,11 +345,6 @@ const styles = StyleSheet.create({
     color: '#f4f4f8',
     backgroundColor: 'rgba(0,0,0,0.28)',
     ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
-  },
-  inputPin: {
-    fontFamily: typography.fontFamilyBold,
-    fontSize: 20,
-    letterSpacing: 6,
   },
   inputFocused: {
     borderColor: 'rgba(59, 89, 217, 0.95)',

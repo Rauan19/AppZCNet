@@ -6,7 +6,7 @@ O envio usa o **Expo Push Service** (`expo-server-sdk` na API). Não é necessá
 
 1. App (`expo-notifications`) pede permissão e obtém `ExponentPushToken[...]`.
 2. Após login: `POST /cliente/push/register` com JWT do cliente.
-3. Admin cria aviso/promo publicada → API grava em `notifications` e dispara push para tokens em `push_devices`.
+3. Admin publica **aviso**, **promoção (home)** ou **anúncio de entrada (popup)** → API grava em `notifications` (quando aplicável) e dispara push para tokens em `push_devices`.
 
 ## Lembretes automáticos de vencimento
 
@@ -58,7 +58,8 @@ Isso substitui `extra.eas.projectId` por um ID real.
 
 - **Android:** push remoto **não funciona no Expo Go** (SDK 53+). Use development build: `eas build --profile development --platform android`.
 - **iOS:** no Expo Go o token pode registrar, mas push na barra é limitado; build EAS é o ideal.
-- Permita notificações quando o app pedir.
+- Permita notificações quando o app pedir (após login aparece um aviso no Android; em **Conta** use **Ativar notificações** se negou antes).
+- **Android 13+:** o app cria o canal de notificação antes de pedir permissão (obrigatório para o diálogo aparecer).
 - Faça login → aba **Conta** → veja status e toque em **Registrar notificações novamente**.
 - Push em **simulador** não funciona.
 - Reinicie o Metro pela raiz: `npm run mobile:clear` (não `expo start` na pasta errada).

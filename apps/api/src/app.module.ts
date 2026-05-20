@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { JwtModule } from '@nestjs/jwt';
+import type { SignOptions } from 'jsonwebtoken';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'node:path';
 import { resolveApiRoot } from './common/paths/api-paths';
@@ -36,7 +37,10 @@ const apiRoot = resolveApiRoot();
         secret:
           config.get<string>('JWT_SECRET') ||
           'troque-JWT_SECRET-no-env-em-producao',
-        signOptions: { expiresIn: '7d' },
+        signOptions: {
+          expiresIn: (config.get<string>('JWT_EXPIRES_IN') ||
+            '90d') as SignOptions['expiresIn'],
+        },
       }),
       inject: [ConfigService],
     }),

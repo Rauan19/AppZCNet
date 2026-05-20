@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 export type PushSetupStatus = {
   ok: boolean;
@@ -39,7 +39,10 @@ function getProjectId(): string | undefined {
   );
 }
 
-async function ensureAndroidChannel(): Promise<void> {
+/**
+ * Android 13+: o canal precisa existir ANTES do diálogo de permissão aparecer.
+ */
+export async function ensureAndroidNotificationChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync('default', {
     name: 'Avisos ZCnet',
@@ -49,25 +52,34 @@ async function ensureAndroidChannel(): Promise<void> {
   });
 }
 
+export async function openNotificationSettings(): Promise<void> {
+  await Linking.openSettings();
+}
+
 export async function requestPushPermissions(): Promise<boolean> {
   if (!Device.isDevice) return false;
 
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  let finalStatus = existing;
-  if (existing !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
-  return finalStatus === 'granted';
+  await ensureAndroidNotificationChannel();
+
+  const current = await Notifications.getPermissionsAsync();
+  if (current.status === 'granted') return true;
+
+  const { status } = await Notifications.requestPermissionsAsync({
+    ios: {
+      allowAlert: true,
+      allowBadge: true,
+      allowSound: true,
+    },
+  });
+  return status === 'granted';
 }
 
 /** Diagnóstico para exibir na tela Conta / logs de dev. */
-export async function getPushSetupStatus(): Promise<PushSetupStatus> {
+export async function getPushSetupStatus(
+  requestPermission = true,
+): Promise<PushSetupStatus> {
   const expoGo = isExpoGo();
   const isPhysicalDevice = Device.isDevice;
-  const permissionGranted = isPhysicalDevice
-    ? await requestPushPermissions()
-    : false;
 
   if (!isPhysicalDevice) {
     return {
@@ -75,7 +87,7 @@ export async function getPushSetupStatus(): Promise<PushSetupStatus> {
       reason: 'Use um celular físico (não simulador).',
       isExpoGo: expoGo,
       isPhysicalDevice,
-      permissionGranted,
+      permissionGranted: false,
     };
   }
 
@@ -86,17 +98,28 @@ export async function getPushSetupStatus(): Promise<PushSetupStatus> {
         'Expo Go no Android não suporta push (SDK 53+). Gere um development build (EAS).',
       isExpoGo: expoGo,
       isPhysicalDevice,
-      permissionGranted,
+      permissionGranted: false,
     };
   }
 
+  await ensureAndroidNotificationChannel();
+
+  const before = await Notifications.getPermissionsAsync();
+  const permissionGranted = requestPermission
+    ? await requestPushPermissions()
+    : before.status === 'granted';
+
   if (!permissionGranted) {
+    const deniedMsg =
+      Platform.OS === 'android'
+        ? 'Permita notificações do Zcnet nas configurações do Android (ou toque em Ativar abaixo).'
+        : 'Ative notificações nas configurações do celular.';
     return {
       ok: false,
-      reason: 'Ative notificações nas configurações do celular.',
+      reason: deniedMsg,
       isExpoGo: expoGo,
       isPhysicalDevice,
-      permissionGranted,
+      permissionGranted: false,
     };
   }
 
@@ -106,7 +129,7 @@ export async function getPushSetupStatus(): Promise<PushSetupStatus> {
       reason: 'Projeto Expo sem projectId. Rode: npx eas init em apps/mobile.',
       isExpoGo: expoGo,
       isPhysicalDevice,
-      permissionGranted,
+      permissionGranted: true,
     };
   }
 
@@ -117,7 +140,7 @@ export async function getPushSetupStatus(): Promise<PushSetupStatus> {
         'Expo Go (iOS): token pode registrar; push na barra é limitado — use build EAS para produção.',
       isExpoGo: expoGo,
       isPhysicalDevice,
-      permissionGranted,
+      permissionGranted: true,
     };
   }
 
@@ -126,12 +149,12 @@ export async function getPushSetupStatus(): Promise<PushSetupStatus> {
     reason: 'Pronto para registrar push.',
     isExpoGo: expoGo,
     isPhysicalDevice,
-    permissionGranted,
+    permissionGranted: true,
   };
 }
 
 export async function getExpoPushTokenAsync(): Promise<string | null> {
-  const status = await getPushSetupStatus();
+  const status = await getPushSetupStatus(true);
   if (!status.ok && !(status.isExpoGo && Platform.OS === 'ios')) {
     if (__DEV__) {
       console.warn('[push]', status.reason);
@@ -142,8 +165,6 @@ export async function getExpoPushTokenAsync(): Promise<string | null> {
   if (!status.permissionGranted) {
     return null;
   }
-
-  await ensureAndroidChannel();
 
   const projectId = getProjectId();
   if (!projectId) {

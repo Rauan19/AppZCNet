@@ -1,5 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { NavigationProp } from '@react-navigation/native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -23,7 +24,9 @@ import { fetchPromocoesHome, type HomePromoSlide } from '../lib/homePromocoes';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { formatMoeda } from '../lib/formatMoeda';
+import { openAppLink } from '../lib/deepLink';
 import { CURVED_TAB_BAR_EXTRA_TOP } from '../navigation/CurvedTabBar';
+import type { AuthedStackParamList } from '../navigation/AuthedNavigator';
 import type { MainTabParamList } from '../navigation/tabTypes';
 import type { FaturaItem } from '../types/fatura';
 import { colors, radius, spacing, typography } from '../theme/tokens';
@@ -118,6 +121,16 @@ export function HomeScreen() {
     setRefreshing(true);
     void load();
   };
+
+  const onPromoPress = useCallback(
+    (slide: HomePromoSlide) => {
+      const stack = navigation.getParent() as
+        | NavigationProp<AuthedStackParamList>
+        | undefined;
+      openAppLink(slide.linkUrl, stack);
+    },
+    [navigation],
+  );
 
   const pagarDestaque = () => {
     if (!destaque) return;
@@ -219,7 +232,7 @@ export function HomeScreen() {
           </View>
         </View>
 
-        <HomePromoCarousel slides={promoSlides} />
+        <HomePromoCarousel slides={promoSlides} onPressSlide={onPromoPress} />
 
         {error ? (
           <View style={styles.card}>
@@ -262,7 +275,7 @@ export function HomeScreen() {
                     <MaterialIcons
                       name="event"
                       size={18}
-                      color={colors.onSurfaceVariant}
+                      color={colors.amount}
                     />
                     <Text style={styles.venc}>
                       Vencimento {destaque.vencimento}
@@ -516,7 +529,7 @@ const styles = StyleSheet.create({
   destaqueValor: {
     fontFamily: typography.fontFamilyBold,
     fontSize: 28,
-    color: colors.primary,
+    color: colors.amount,
     marginTop: 14,
   },
   vencRow: {
@@ -525,7 +538,12 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 10,
   },
-  venc: { ...typography.bodySm, color: colors.onSurfaceVariant },
+  venc: {
+    fontFamily: typography.fontFamilySemiBold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.amount,
+  },
   btnPagarTudo: {
     marginTop: 20,
     flexDirection: 'row',

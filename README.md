@@ -61,6 +61,6 @@ Se ainda falhar, teste **Node.js 20 LTS** (algumas versões novas do Node + npm 
 
 ## Próximos passos sugeridos
 
-- `POST /auth/login` (CPF + PIN) emitindo JWT + refresh.
+- `POST /auth/login` (CPF) emitindo JWT.
 - Telas: login, faturas, PIX (consumindo a API que encapsula a ISPBOX).
 - Push (Expo) + persistência quando definirem banco ou KV.

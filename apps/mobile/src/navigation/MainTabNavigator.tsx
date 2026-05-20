@@ -7,6 +7,7 @@ import { ContaScreen } from '../screens/ContaScreen';
 import { FaturasListaScreen } from '../screens/FaturasListaScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { colors, typography } from '../theme/tokens';
+import { AuthedNavRegistrar } from './AuthedNavRegistrar';
 import { CURVED_TAB_BAR_EXTRA_TOP, CurvedTabBar } from './CurvedTabBar';
 import type { MainTabParamList } from './tabTypes';
 
@@ -32,6 +33,8 @@ export function MainTabNavigator() {
   const tabH = 56 + padBottom + CURVED_TAB_BAR_EXTRA_TOP;
 
   return (
+    <>
+    <AuthedNavRegistrar />
     <Tab.Navigator
       tabBar={(props) => <CurvedTabBar {...props} />}
       screenOptions={{
@@ -89,5 +92,6 @@ export function MainTabNavigator() {
         }}
       />
     </Tab.Navigator>
+    </>
   );
 }

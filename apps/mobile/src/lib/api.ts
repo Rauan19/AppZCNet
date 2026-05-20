@@ -1,3 +1,4 @@
+import { notifyUnauthorized } from './authSession';
 import { apiBaseUrl } from './cpf';
 
 export function getApiBase(): string {
@@ -20,8 +21,17 @@ export async function apiFetch(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  return fetch(`${base}${path.startsWith('/') ? path : `/${path}`}`, {
+  if (/ngrok/i.test(base)) {
+    headers.set('ngrok-skip-browser-warning', '1');
+  }
+  const res = await fetch(`${base}${path.startsWith('/') ? path : `/${path}`}`, {
     ...rest,
     headers,
   });
+
+  if (res.status === 401 && token && !path.startsWith('/auth/')) {
+    notifyUnauthorized();
+  }
+
+  return res;
 }

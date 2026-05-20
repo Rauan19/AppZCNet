@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import {
+  ensureAndroidNotificationChannel,
   getExpoPushTokenAsync,
   getPushPlatform,
   getPushSetupStatus,
+  requestPushPermissions,
   type PushSetupStatus,
 } from '../lib/pushNotifications';
 
@@ -19,6 +22,7 @@ export function usePushRegistration(): {
 } {
   const { token } = useAuth();
   const lastSent = useRef<string | null>(null);
+  const permissionPrompted = useRef(false);
   const [status, setStatus] = useState<PushSetupStatus | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
@@ -76,9 +80,44 @@ export function usePushRegistration(): {
   }, [token]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      permissionPrompted.current = false;
+      return;
+    }
 
-    void register();
+    void (async () => {
+      await ensureAndroidNotificationChannel();
+
+      if (Platform.OS === 'android' && !permissionPrompted.current) {
+        const { status: perm } = await Notifications.getPermissionsAsync();
+        if (perm !== 'granted') {
+          permissionPrompted.current = true;
+          Alert.alert(
+            'Ativar notificações',
+            'Receba avisos de faturas, vencimentos e promoções da Zcnet no seu celular.',
+            [
+              {
+                text: 'Agora não',
+                style: 'cancel',
+                onPress: () => void register(),
+              },
+              {
+                text: 'Permitir',
+                onPress: () => {
+                  void (async () => {
+                    await requestPushPermissions();
+                    await register();
+                  })();
+                },
+              },
+            ],
+          );
+          return;
+        }
+      }
+
+      await register();
+    })();
 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void register();

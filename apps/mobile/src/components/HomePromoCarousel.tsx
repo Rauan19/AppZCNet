@@ -3,6 +3,7 @@ import {
   Image,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,9 +20,10 @@ const BANNER_RATIO = 2.35;
 
 type Props = {
   slides: HomePromoSlide[];
+  onPressSlide?: (slide: HomePromoSlide) => void;
 };
 
-export function HomePromoCarousel({ slides }: Props) {
+export function HomePromoCarousel({ slides, onPressSlide }: Props) {
   const { width: winW } = useWindowDimensions();
   const slideW = winW - spacing.containerMargin * 2;
   const slideH = Math.round(slideW / BANNER_RATIO);
@@ -70,33 +72,52 @@ export function HomePromoCarousel({ slides }: Props) {
         nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
       >
-        {slides.map((item) => (
-          <View
-            key={item.id}
-            style={[styles.slide, { width: slideW }]}
-            accessibilityRole="image"
-            accessibilityLabel={item.accessibilityLabel ?? 'Promoção'}
-          >
-            {broken[item.id] ? (
-              <View style={[styles.fallback, { height: slideH }]}>
-                <MaterialIcons
-                  name="image-not-supported"
-                  size={40}
-                  color={colors.onSurfaceVariant}
-                />
-                <Text style={styles.fallbackText}>Imagem indisponível</Text>
-              </View>
-            ) : (
-              <Image
-                source={item.source}
-                style={[styles.image, { height: slideH }]}
-                resizeMode="cover"
-                accessibilityIgnoresInvertColors
-                onError={() => setBroken((b) => ({ ...b, [item.id]: true }))}
+        {slides.map((item) => {
+          const inner = broken[item.id] ? (
+            <View style={[styles.fallback, { height: slideH }]}>
+              <MaterialIcons
+                name="image-not-supported"
+                size={40}
+                color={colors.onSurfaceVariant}
               />
-            )}
-          </View>
-        ))}
+              <Text style={styles.fallbackText}>Imagem indisponível</Text>
+            </View>
+          ) : (
+            <Image
+              source={item.source}
+              style={[styles.image, { height: slideH }]}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              onError={() => setBroken((b) => ({ ...b, [item.id]: true }))}
+            />
+          );
+          const wrap = (
+            <View style={[styles.slide, { width: slideW }]}>
+              {inner}
+            </View>
+          );
+          if (!item.linkUrl?.trim() || !onPressSlide) {
+            return (
+              <View
+                key={item.id}
+                accessibilityRole="image"
+                accessibilityLabel={item.accessibilityLabel ?? 'Promoção'}
+              >
+                {wrap}
+              </View>
+            );
+          }
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => onPressSlide(item)}
+              accessibilityRole="button"
+              accessibilityLabel={item.accessibilityLabel ?? 'Promoção'}
+            >
+              {wrap}
+            </Pressable>
+          );
+        })}
       </ScrollView>
       {slides.length > 1 ? (
         <View style={styles.dots}>

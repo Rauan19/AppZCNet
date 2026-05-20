@@ -14,26 +14,16 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  /**
-   * Login leve: PIN = 4 primeiros dígitos do CPF (apenas números), como combinado no projeto.
-   */
-  async login(cpf: string, pin: string) {
+  /** Login do app: apenas CPF cadastrado na operadora. */
+  async login(cpf: string) {
     const digits = cpf.replace(/\D/g, '');
     if (digits.length !== 11) {
       throw new BadRequestException('Informe um CPF com 11 dígitos.');
     }
-    const pinNorm = pin.replace(/\D/g, '');
-    if (pinNorm.length !== 4) {
-      throw new BadRequestException('PIN deve ter 4 dígitos.');
-    }
-    const expected = digits.slice(0, 4);
-    if (pinNorm !== expected) {
-      throw new UnauthorizedException('CPF ou PIN incorretos.');
-    }
 
     const cliente = await this.ispbox.buscarClientePorCpf(digits);
     if (!cliente) {
-      throw new UnauthorizedException('CPF ou PIN incorretos.');
+      throw new UnauthorizedException('CPF não encontrado.');
     }
 
     const id = cliente.id;

@@ -11,6 +11,11 @@ export function formatCpfMask(digits: string): string {
   return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
 
+/** Fallback quando EXPO_PUBLIC_API_URL não está definida (build de produção). */
+const API_BASE_URL_PROD = 'https://apiapp.zcnetprovedor.com.br';
+
 export function apiBaseUrl(): string {
-  return (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/$/, '');
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/+$/, '');
+  return API_BASE_URL_PROD;
 }

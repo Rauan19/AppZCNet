@@ -38,7 +38,7 @@
   <div class="wrap">
     <div id="loginView">
       <h1>Painel ZCnet</h1>
-      <p class="sub">Acesso restrito — notificações e promoções para o app do cliente.</p>
+      <p class="sub">Acesso restrito — notificações, promoções e anúncios de entrada no app.</p>
       <div class="card">
         <label>E-mail</label>
         <input id="loginEmail" type="email" value="admin@zcnet.local" />
@@ -57,7 +57,9 @@
       <div class="tabs">
         <button class="tab active" data-tab="notif" type="button">Notificações</button>
         <button class="tab" data-tab="promo" type="button">Promoções (banners)</button>
+        <button class="tab" data-tab="anuncio" type="button">Anúncio (ao abrir app)</button>
         <button class="tab" data-tab="push" type="button">Push (teste)</button>
+        <button class="tab" data-tab="indic" type="button">Indicações</button>
       </div>
 
       <div id="tabNotif">
@@ -87,6 +89,39 @@
         </div>
       </div>
 
+      <div id="tabIndic" class="hidden">
+        <div class="card">
+          <h2 style="margin:0 0 8px;font-size:1.1rem">Indique e ganhe — indicações dos clientes</h2>
+          <p class="sub" style="margin:0 0 16px">
+            Cada envio no app registra <strong>quem indicou</strong> (nome + ID ISPBOX) e os dados da pessoa indicada.
+            Use o status para acompanhar contato, fechamento e bonificação.
+          </p>
+          <div class="row" style="margin-bottom:12px">
+            <div style="flex:1;min-width:140px">
+              <label>Status</label>
+              <select id="indicFilterStatus">
+                <option value="">Todos</option>
+                <option value="PENDING">Aguardando</option>
+                <option value="CONTACTED">Em contato</option>
+                <option value="CONVERTED">Virou cliente</option>
+                <option value="REJECTED">Não qualificou</option>
+                <option value="REWARDED">Bonificado</option>
+              </select>
+            </div>
+            <div style="flex:2;min-width:180px">
+              <label>Buscar (nome, CPF, ID indicador)</label>
+              <input id="indicSearch" placeholder="Nome, CPF, ID cliente…" />
+            </div>
+          </div>
+          <button class="btn-primary" type="button" id="btnLoadIndic">Atualizar lista</button>
+          <p id="indicMsg" class="ok hidden"></p>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.1rem">Indicações recebidas</h2>
+          <div id="indicList"></div>
+        </div>
+      </div>
+
       <div id="tabPush" class="hidden">
         <div class="card">
           <h2 style="margin:0 0 8px;font-size:1.1rem">Enviar push de teste</h2>
@@ -109,6 +144,35 @@
         </div>
       </div>
 
+      <div id="tabAnuncio" class="hidden">
+        <div class="card">
+          <h2 id="anuncioFormTitle" style="margin:0 0 12px;font-size:1.1rem">Novo anúncio (popup ao abrir o app)</h2>
+          <input type="hidden" id="aEditId" value="" />
+          <label>Título</label>
+          <input id="aTitle" placeholder="Ex.: Oferta especial" />
+          <label>Mensagem (texto principal)</label>
+          <textarea id="aMessage" placeholder="Texto que o cliente lê no popup…"></textarea>
+          <label>Link ao tocar (opcional)</label>
+          <input id="aLink" placeholder="indique-ganhe ou https://..." />
+          <p class="sub" style="margin:4px 0 0">Para abrir o formulário Indique e ganhe no app, use: <code>indique-ganhe</code></p>
+          <label>Ordem na sequência (menor = aparece primeiro; vários ativos viram carrossel no app)</label>
+          <input id="aOrder" type="number" value="0" />
+          <label class="row"><input type="checkbox" id="aActive" checked /> Anúncio ativo no app</label>
+          <label>Imagem (opcional)</label>
+          <input id="aFile" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif" />
+          <p id="aImageHint" class="sub" style="margin:8px 0 0">Cadastre quantos quiser. No app: popup ao abrir + <strong>push</strong> e aviso na aba Avisos. Mensagem obrigatória.</p>
+          <img id="aPreview" class="thumb hidden" alt="" />
+          <input type="hidden" id="aImagePath" />
+          <button class="btn-primary" type="button" id="btnSaveAnuncio">Salvar anúncio + push</button>
+          <button class="btn-ghost hidden" type="button" id="btnCancelAnuncio">Cancelar edição</button>
+          <p id="anuncioMsg" class="ok hidden"></p>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.1rem">Anúncios cadastrados</h2>
+          <div id="anuncioList"></div>
+        </div>
+      </div>
+
       <div id="tabPromo" class="hidden">
         <div class="card">
           <h2 id="promoFormTitle" style="margin:0 0 12px;font-size:1.1rem">Nova promoção (carrossel da home)</h2>
@@ -118,7 +182,8 @@
           <label>Subtítulo (opcional)</label>
           <input id="pSubtitle" />
           <label>Link ao tocar (opcional)</label>
-          <input id="pLink" placeholder="https://..." />
+          <input id="pLink" placeholder="indique-ganhe ou https://..." />
+          <p class="sub" style="margin:4px 0 0">Toque no banner: <code>indique-ganhe</code> abre indicações no app.</p>
           <label>Ordem (menor = primeiro)</label>
           <input id="pOrder" type="number" value="0" />
           <label class="row"><input type="checkbox" id="pActive" checked /> Promoção ativa no app</label>
@@ -242,8 +307,11 @@
         btn.classList.add('active');
         show('tabNotif', btn.dataset.tab === 'notif');
         show('tabPromo', btn.dataset.tab === 'promo');
+        show('tabAnuncio', btn.dataset.tab === 'anuncio');
         show('tabPush', btn.dataset.tab === 'push');
+        show('tabIndic', btn.dataset.tab === 'indic');
         if (btn.dataset.tab === 'push') loadPushStats();
+        if (btn.dataset.tab === 'indic') loadIndicacoes();
       };
     });
 
@@ -534,8 +602,236 @@
       }
     };
 
+    function resetAnuncioForm() {
+      document.getElementById('aEditId').value = '';
+      document.getElementById('anuncioFormTitle').textContent = 'Novo anúncio (popup ao abrir o app)';
+      document.getElementById('btnSaveAnuncio').textContent = 'Salvar anúncio';
+      show('btnCancelAnuncio', false);
+      document.getElementById('aTitle').value = '';
+      document.getElementById('aMessage').value = '';
+      document.getElementById('aLink').value = '';
+      document.getElementById('aOrder').value = '0';
+      document.getElementById('aActive').checked = true;
+      document.getElementById('aImagePath').value = '';
+      document.getElementById('aFile').value = '';
+      document.getElementById('aPreview').classList.add('hidden');
+    }
+
+    async function uploadAnuncioImage() {
+      const file = document.getElementById('aFile').files[0];
+      if (!file) throw new Error('Selecione uma imagem (JPG ou PNG).');
+      const fd = new FormData();
+      fd.append('file', file);
+      const data = await apiJson('/admin/anuncios-entrada/upload', { method: 'POST', body: fd });
+      if (!data.imagePath) throw new Error('Falha ao enviar a imagem.');
+      document.getElementById('aImagePath').value = data.imagePath;
+      const prev = document.getElementById('aPreview');
+      prev.src = api() + '/uploads/' + data.imagePath;
+      prev.classList.remove('hidden');
+      return data.imagePath;
+    }
+
+    document.getElementById('aFile').onchange = async () => {
+      const file = document.getElementById('aFile').files[0];
+      const prev = document.getElementById('aPreview');
+      if (!file) { prev.classList.add('hidden'); return; }
+      prev.src = URL.createObjectURL(file);
+      prev.classList.remove('hidden');
+      try {
+        msg('anuncioMsg', 'Enviando imagem…', false);
+        await uploadAnuncioImage();
+        msg('anuncioMsg', 'Imagem enviada! Agora clique em Salvar anúncio.', false);
+      } catch (e) {
+        document.getElementById('aImagePath').value = '';
+        document.getElementById('aFile').value = '';
+        prev.classList.add('hidden');
+        msg('anuncioMsg', e.message, true);
+      }
+    };
+
+    function startEditAnuncio(a) {
+      document.getElementById('aEditId').value = a.id;
+      document.getElementById('anuncioFormTitle').textContent = 'Editar anúncio';
+      document.getElementById('btnSaveAnuncio').textContent = 'Salvar alterações';
+      show('btnCancelAnuncio', true);
+      document.getElementById('aTitle').value = a.title || '';
+      document.getElementById('aMessage').value = a.message || '';
+      document.getElementById('aLink').value = a.linkUrl || '';
+      document.getElementById('aOrder').value = String(a.sortOrder ?? 0);
+      document.getElementById('aActive').checked = a.active !== false;
+      document.getElementById('aImagePath').value = a.imagePath || '';
+      document.getElementById('aFile').value = '';
+      const prev = document.getElementById('aPreview');
+      if (a.imagePath) {
+        prev.src = api() + '/uploads/' + a.imagePath;
+        prev.classList.remove('hidden');
+      } else prev.classList.add('hidden');
+      document.getElementById('tabAnuncio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function loadAnuncios() {
+      const list = await apiJson('/admin/anuncios-entrada');
+      const box = document.getElementById('anuncioList');
+      box.innerHTML = list.length ? '' : '<p class="sub">Nenhum anúncio ainda.</p>';
+      list.forEach((a) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        const img = a.imagePath ? `<img class="thumb" src="${api()}/uploads/${a.imagePath}" alt="" />` : '';
+        const msgPreview = (a.message || '').slice(0, 120);
+        div.innerHTML = `<strong>${a.title}</strong> ${a.active ? '' : '(inativo)'}<br><span class="sub">${msgPreview}${(a.message || '').length > 120 ? '…' : ''}</span>${img}`;
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+        const edit = document.createElement('button');
+        edit.className = 'btn-edit';
+        edit.textContent = 'Editar';
+        edit.type = 'button';
+        edit.onclick = () => startEditAnuncio(a);
+        const del = document.createElement('button');
+        del.className = 'btn-danger';
+        del.textContent = 'Excluir';
+        del.type = 'button';
+        del.onclick = async () => {
+          if (!confirm('Excluir anúncio?')) return;
+          if (document.getElementById('aEditId').value === a.id) resetAnuncioForm();
+          await apiJson('/admin/anuncios-entrada/' + a.id, { method: 'DELETE' });
+          loadAnuncios();
+        };
+        actions.append(edit, del);
+        div.appendChild(actions);
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById('btnCancelAnuncio').onclick = () => resetAnuncioForm();
+
+    document.getElementById('btnSaveAnuncio').onclick = async () => {
+      const btn = document.getElementById('btnSaveAnuncio');
+      const editId = document.getElementById('aEditId').value.trim();
+      const title = document.getElementById('aTitle').value.trim();
+      const message = document.getElementById('aMessage').value.trim();
+      let imagePath = document.getElementById('aImagePath').value.trim() || null;
+      const hasNewFile = document.getElementById('aFile').files?.[0];
+
+      if (!message) {
+        msg('anuncioMsg', 'Informe a mensagem do anúncio.', true);
+        return;
+      }
+      try {
+        btn.disabled = true;
+        if (hasNewFile) {
+          msg('anuncioMsg', 'Enviando imagem…', false);
+          imagePath = await uploadAnuncioImage();
+        }
+        const payload = {
+          title: title || 'Anúncio',
+          message,
+          linkUrl: document.getElementById('aLink').value.trim() || null,
+          sortOrder: Number(document.getElementById('aOrder').value) || 0,
+          active: document.getElementById('aActive').checked,
+          publishNow: true,
+          imagePath,
+        };
+        if (editId) {
+          await apiJson('/admin/anuncios-entrada/' + editId, { method: 'PATCH', body: JSON.stringify(payload) });
+          msg('anuncioMsg', 'Anúncio atualizado!', false);
+        } else {
+          await apiJson('/admin/anuncios-entrada', { method: 'POST', body: JSON.stringify(payload) });
+          msg('anuncioMsg', 'Anúncio publicado + push enfileirado!', false);
+        }
+        resetAnuncioForm();
+        await loadAnuncios();
+        document.getElementById('anuncioList').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        msg('anuncioMsg', e.message || 'Erro ao salvar.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    const INDIC_STATUS = {
+      PENDING: 'Aguardando',
+      CONTACTED: 'Em contato',
+      CONVERTED: 'Virou cliente',
+      REJECTED: 'Não qualificou',
+      REWARDED: 'Bonificado',
+    };
+
+    function formatCpfAdmin(cpf) {
+      const d = String(cpf || '').replace(/\D/g, '');
+      if (d.length !== 11) return cpf || '—';
+      return d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9);
+    }
+
+    async function loadIndicacoes() {
+      const box = document.getElementById('indicList');
+      box.innerHTML = '<p class="sub">Carregando…</p>';
+      try {
+        const status = document.getElementById('indicFilterStatus').value;
+        const q = document.getElementById('indicSearch').value.trim();
+        let path = '/admin/indicacoes?';
+        if (status) path += 'status=' + encodeURIComponent(status) + '&';
+        if (q) path += 'q=' + encodeURIComponent(q);
+        const list = await apiJson(path);
+        box.innerHTML = list.length ? '' : '<p class="sub">Nenhuma indicação ainda.</p>';
+        list.forEach((r) => {
+          const div = document.createElement('div');
+          div.className = 'item';
+          const dt = new Date(r.createdAt).toLocaleString('pt-BR');
+          div.innerHTML =
+            '<strong>' + r.indicatedName + '</strong> · CPF ' + formatCpfAdmin(r.indicatedCpf) +
+            (r.indicatedPhone ? ' · Tel. ' + r.indicatedPhone : '') +
+            '<br><span class="sub">Indicado por: <strong>' + r.referrerNome + '</strong> (ID ' + r.referrerClienteIspboxId + ') · ' + dt + '</span>' +
+            (r.note ? '<br><span class="sub">Obs. cliente: ' + r.note + '</span>' : '');
+          const actions = document.createElement('div');
+          actions.className = 'item-actions';
+          actions.style.alignItems = 'flex-start';
+          actions.style.flexDirection = 'column';
+          const sel = document.createElement('select');
+          sel.style.marginTop = '8px';
+          Object.keys(INDIC_STATUS).forEach((k) => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = INDIC_STATUS[k];
+            if (r.status === k) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          const note = document.createElement('textarea');
+          note.placeholder = 'Nota interna (opcional)';
+          note.style.minHeight = '48px';
+          note.style.marginTop = '8px';
+          note.value = r.adminNote || '';
+          const save = document.createElement('button');
+          save.className = 'btn-primary';
+          save.type = 'button';
+          save.textContent = 'Salvar status';
+          save.onclick = async () => {
+            save.disabled = true;
+            try {
+              await apiJson('/admin/indicacoes/' + r.id, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: sel.value, adminNote: note.value.trim() || null }),
+              });
+              msg('indicMsg', 'Indicação atualizada.', false);
+              loadIndicacoes();
+            } catch (e) {
+              msg('indicMsg', e.message, true);
+            } finally {
+              save.disabled = false;
+            }
+          };
+          actions.append(sel, note, save);
+          div.appendChild(actions);
+          box.appendChild(div);
+        });
+      } catch (e) {
+        box.innerHTML = '<p class="err">' + e.message + '</p>';
+      }
+    }
+
+    document.getElementById('btnLoadIndic').onclick = () => loadIndicacoes();
+
     async function loadAll() {
-      await Promise.all([loadNotifs(), loadPromos()]);
+      await Promise.all([loadNotifs(), loadPromos(), loadAnuncios(), loadIndicacoes()]);
     }
 
     if (token()) {

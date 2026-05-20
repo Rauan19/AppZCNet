@@ -12,6 +12,8 @@ import {
 import type { Request } from 'express';
 import { JwtAuthGuard, type JwtClientePayload } from '../../common/guards/jwt-auth.guard';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
+import { AnunciosEntradaService } from '../anuncios-entrada/anuncios-entrada.service';
+import { IndicacoesService } from '../indicacoes/indicacoes.service';
 import { PromocoesService } from '../promocoes/promocoes.service';
 import { PushService } from '../push/push.service';
 import { ClienteService } from './cliente.service';
@@ -22,6 +24,8 @@ export class ClienteController {
     private readonly cliente: ClienteService,
     private readonly notificacoesSvc: NotificacoesService,
     private readonly promocoesSvc: PromocoesService,
+    private readonly anunciosEntradaSvc: AnunciosEntradaService,
+    private readonly indicacoesSvc: IndicacoesService,
     private readonly push: PushService,
   ) {}
 
@@ -61,6 +65,38 @@ export class ClienteController {
   @UseGuards(JwtAuthGuard)
   promocoes() {
     return this.promocoesSvc.listarParaCliente();
+  }
+
+  @Get('anuncio-entrada')
+  @UseGuards(JwtAuthGuard)
+  anunciosEntrada() {
+    return this.anunciosEntradaSvc.listarParaCliente();
+  }
+
+  @Get('indicacoes')
+  @UseGuards(JwtAuthGuard)
+  minhasIndicacoes(@Req() req: Request & { user: JwtClientePayload }) {
+    return this.indicacoesSvc.listarMinhasParaCliente(req.user.sub);
+  }
+
+  @Post('indicacoes')
+  @UseGuards(JwtAuthGuard)
+  criarIndicacao(
+    @Req() req: Request & { user: JwtClientePayload },
+    @Body()
+    body: {
+      indicatedName?: string;
+      indicatedCpf?: string;
+      indicatedPhone?: string | null;
+      note?: string | null;
+      campaignTag?: string | null;
+    },
+  ) {
+    return this.indicacoesSvc.criarParaCliente(
+      req.user.sub,
+      req.user.nome ?? 'Cliente',
+      body,
+    );
   }
 
   @Get('perfil')

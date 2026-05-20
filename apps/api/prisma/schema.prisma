@@ -140,3 +140,52 @@ model Promotion {
   @@index([publishedAt])
   @@map("promotions")
 }
+
+/// Popup ao abrir o app (mensagem + imagem opcional; cliente fecha no X).
+model PopupAd {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String    @db.VarChar(200)
+  message     String    @db.VarChar(2000)
+  imagePath   String?   @map("image_path") @db.VarChar(512)
+  linkUrl     String?   @map("link_url") @db.VarChar(2048)
+  sortOrder   Int       @default(0) @map("sort_order")
+  active      Boolean   @default(true)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([active, sortOrder])
+  @@index([publishedAt])
+  @@map("popup_ads")
+}
+
+/// Indique e ganhe — cliente cadastra indicado; admin vê quem indicou.
+enum ReferralLeadStatus {
+  PENDING
+  CONTACTED
+  CONVERTED
+  REJECTED
+  REWARDED
+}
+
+model ReferralLead {
+  id                      String             @id @default(uuid()) @db.Uuid
+  referrerClienteIspboxId String             @map("referrer_cliente_ispbox_id") @db.VarChar(64)
+  referrerNome            String             @map("referrer_nome") @db.VarChar(200)
+  indicatedName           String             @map("indicated_name") @db.VarChar(200)
+  indicatedCpf            String             @map("indicated_cpf") @db.VarChar(11)
+  indicatedPhone          String?            @map("indicated_phone") @db.VarChar(20)
+  note                    String?            @db.VarChar(1000)
+  status                  ReferralLeadStatus @default(PENDING)
+  adminNote               String?            @map("admin_note") @db.VarChar(2000)
+  campaignTag             String?            @map("campaign_tag") @db.VarChar(64)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([referrerClienteIspboxId, indicatedCpf])
+  @@index([referrerClienteIspboxId, createdAt])
+  @@index([status, createdAt])
+  @@index([indicatedCpf])
+  @@map("referral_leads")
+}

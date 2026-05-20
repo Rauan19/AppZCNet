@@ -5,6 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { usePush } from '../context/PushContext';
+import {
+  openNotificationSettings,
+  requestPushPermissions,
+} from '../lib/pushNotifications';
 import type { AuthedStackParamList } from '../navigation/AuthedNavigator';
 import { CURVED_TAB_BAR_EXTRA_TOP } from '../navigation/CurvedTabBar';
 import { colors, radius, spacing, typography } from '../theme/tokens';
@@ -34,6 +38,13 @@ export function ContaScreen() {
       | NavigationProp<AuthedStackParamList>
       | undefined;
     parent?.navigate('ServicoDados', { tela });
+  };
+
+  const abrirIndiqueGanhe = () => {
+    const parent = navigation.getParent() as
+      | NavigationProp<AuthedStackParamList>
+      | undefined;
+    parent?.navigate('IndiqueGanhe');
   };
   const nome = user?.nome ?? 'Cliente';
   const endereco = user?.endereco?.trim();
@@ -67,6 +78,16 @@ export function ContaScreen() {
         </View>
       </View>
 
+      <Text style={styles.sectionTitle}>Indique e ganhe</Text>
+      <Pressable
+        style={({ pressed }) => [styles.linkRow, pressed && styles.linkRowPressed]}
+        onPress={() => abrirIndiqueGanhe()}
+      >
+        <MaterialIcons name="card-giftcard" size={22} color={colors.primary} />
+        <Text style={styles.linkLabel}>Indicar alguém e acompanhar</Text>
+        <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
+      </Pressable>
+
       <Text style={styles.sectionTitle}>Relatórios</Text>
       <Pressable
         style={({ pressed }) => [styles.linkRow, pressed && styles.linkRowPressed]}
@@ -95,6 +116,21 @@ export function ContaScreen() {
           ) : null}
         </View>
       </View>
+      {pushStatus && !pushStatus.permissionGranted ? (
+        <Pressable
+          style={({ pressed }) => [styles.linkRow, pressed && styles.linkRowPressed]}
+          onPress={() => {
+            void (async () => {
+              await requestPushPermissions();
+              await retryRegister();
+            })();
+          }}
+        >
+          <MaterialIcons name="notifications" size={22} color={colors.primary} />
+          <Text style={styles.linkLabel}>Ativar notificações</Text>
+          <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
+        </Pressable>
+      ) : null}
       <Pressable
         style={({ pressed }) => [styles.linkRow, pressed && styles.linkRowPressed]}
         onPress={() => void retryRegister()}
@@ -103,6 +139,16 @@ export function ContaScreen() {
         <Text style={styles.linkLabel}>Registrar notificações novamente</Text>
         <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
       </Pressable>
+      {pushStatus && !pushStatus.permissionGranted ? (
+        <Pressable
+          style={({ pressed }) => [styles.linkRow, pressed && styles.linkRowPressed]}
+          onPress={() => void openNotificationSettings()}
+        >
+          <MaterialIcons name="settings" size={22} color={colors.primary} />
+          <Text style={styles.linkLabel}>Abrir configurações do celular</Text>
+          <MaterialIcons name="chevron-right" size={22} color={colors.outline} />
+        </Pressable>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Internet e móvel</Text>
       <Pressable

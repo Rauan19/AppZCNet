@@ -16,6 +16,8 @@ export const colors = {
   outline: '#5c5c70',
   outlineVariant: '#2c2c3a',
   error: '#ff6b6b',
+  /** Valores de fatura em aberto (destaque na home e listas) */
+  amount: '#FF9A4D',
   /** Tom mais escuro da logo (chips / superfícies fixas) */
   primaryFixed: '#243066',
   onPrimaryFixedVariant: '#B8C9FF',

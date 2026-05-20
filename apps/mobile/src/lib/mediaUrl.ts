@@ -1,7 +1,7 @@
 import { apiBaseUrl } from './cpf';
 
 /**
- * Monta URL de imagem/arquivo estático usando a mesma base da API (EXPO_PUBLIC_API_URL).
+ * Monta URL de imagem/arquivo estático usando a mesma base da API.
  * Aceita path relativo (/uploads/...) ou URL absoluta (ex.: localhost da API em dev).
  */
 export function resolveMediaUrl(urlOrPath: string | null | undefined): string {
