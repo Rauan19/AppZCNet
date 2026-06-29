@@ -133,7 +133,7 @@ export class IspboxService {
         clientes = data as JsonRecord[];
       }
 
-      return clientes[0] ?? null;
+      return this.escolherClientePorCpf(clientes) ?? null;
     };
 
     const procurarCliente = async (): Promise<JsonRecord | null> => {
@@ -194,6 +194,38 @@ export class IspboxService {
       }
       throw err;
     }
+  }
+
+  private async escolherClientePorCpf(clientes: JsonRecord[]): Promise<JsonRecord | null> {
+    if (clientes.length <= 1) return clientes[0] ?? null;
+
+    const candidatosComId = clientes
+      .map((cliente) => {
+        const id = cliente.id ?? cliente.clienteId ?? cliente.clientesId;
+        return id != null ? { cliente, id: String(id) } : null;
+      })
+      .filter((c): c is { cliente: JsonRecord; id: string } => c != null);
+
+    for (const candidato of candidatosComId) {
+      try {
+        const servicos = await this.listarServicos(candidato.id);
+        if (servicos.length > 0) {
+          this.logger.warn(
+            `CPF duplicado na ISPBOX; usando cliente ${candidato.id} por possuir ${servicos.length} serviço(s).`,
+          );
+          return candidato.cliente;
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Falha ao validar serviços de cliente duplicado ${candidato.id}: ${this.formatHttpErrorForLog(err)}`,
+        );
+      }
+    }
+
+    this.logger.warn(
+      `CPF duplicado na ISPBOX; nenhum cadastro com serviço encontrado, usando primeiro resultado.`,
+    );
+    return clientes[0] ?? null;
   }
 
   private isAccessTokenRevokedError(err: unknown): boolean {
