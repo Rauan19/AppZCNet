@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -9,6 +11,8 @@ import { IspboxService } from '../ispbox/ispbox.service';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly ispbox: IspboxService,
     private readonly jwt: JwtService,
@@ -21,7 +25,17 @@ export class AuthService {
       throw new BadRequestException('Informe um CPF com 11 dígitos.');
     }
 
-    const cliente = await this.ispbox.buscarClientePorCpf(digits);
+    let cliente: Awaited<ReturnType<IspboxService['buscarClientePorCpf']>>;
+    try {
+      cliente = await this.ispbox.buscarClientePorCpf(digits);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Falha no login ao consultar CPF ${digits.slice(0, 3)}***${digits.slice(-2)}: ${message}`,
+      );
+      throw new ServiceUnavailableException(message);
+    }
+
     if (!cliente) {
       throw new UnauthorizedException('CPF não encontrado.');
     }

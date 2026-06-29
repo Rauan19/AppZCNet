@@ -97,7 +97,7 @@ export class IspboxService {
 
   /** Busca cliente por CPF (mesma lógica de variações do bot). */
   async buscarClientePorCpf(cpf: string): Promise<JsonRecord | null> {
-    const token = await this.getAccessToken();
+    let token = await this.getAccessToken();
     let cpfLimpo = cpf.replace(/\D/g, '');
     if (cpfLimpo.length < 11) {
       cpfLimpo = cpfLimpo.padStart(11, '0');
@@ -136,7 +136,7 @@ export class IspboxService {
       return clientes[0] ?? null;
     };
 
-    try {
+    const procurarCliente = async (): Promise<JsonRecord | null> => {
       let cliente = await buscarComCpf(cpfLimpo);
       if (cliente) return cliente;
 
@@ -159,12 +159,63 @@ export class IspboxService {
       }
 
       return null;
+    };
+
+    try {
+      return await procurarCliente();
     } catch (err) {
-      if (err instanceof AxiosError && err.response?.status === 401) {
-        throw new Error('Token de autenticação inválido. Verifique as credenciais.');
+      if (this.isAccessTokenRevokedError(err)) {
+        this.logger.warn(
+          `Token ISPBOX revogado ao buscar cliente; limpando cache e tentando novamente. ${this.formatHttpErrorForLog(err)}`,
+        );
+        this.accessToken = null;
+        this.tokenExpiry = 0;
+        token = await this.getAccessToken();
+
+        try {
+          return await procurarCliente();
+        } catch (retryErr) {
+          this.logger.warn(
+            `Falha ao buscar cliente na ISPBOX após renovar token: ${this.formatHttpErrorForLog(retryErr)}`,
+          );
+          throw new Error(
+            'Falha ao consultar cliente na ISPBOX após renovar a autenticação. Tente novamente em instantes.',
+          );
+        }
+      }
+
+      if (err instanceof AxiosError) {
+        this.logger.warn(
+          `Falha ao buscar cliente na ISPBOX: ${this.formatHttpErrorForLog(err)}`,
+        );
+        throw new Error(
+          'Falha ao consultar cliente na ISPBOX. Tente novamente em instantes.',
+        );
       }
       throw err;
     }
+  }
+
+  private isAccessTokenRevokedError(err: unknown): boolean {
+    if (!(err instanceof AxiosError)) return false;
+
+    const status = err.response?.status;
+    if (status !== 400 && status !== 401) return false;
+
+    const raw = err.response?.data;
+    let text = '';
+    try {
+      text =
+        raw === undefined
+          ? ''
+          : typeof raw === 'string'
+            ? raw
+            : JSON.stringify(raw);
+    } catch {
+      text = String(raw);
+    }
+
+    return /access_denied|revoked|token de autentica[cç][aã]o inv[aá]lido/i.test(text);
   }
 
   private throwIfIspboxError(data: unknown, fallback: string): void {
@@ -298,23 +349,81 @@ export class IspboxService {
       return data;
     };
 
-    let data: unknown;
-    try {
-      data = await tryGet({
-        tipoServico: 'INTERNET',
-        limit: 100,
-        per_page: 100,
-      });
-    } catch {
+    const carregarPadrao = async (): Promise<JsonRecord[]> => {
+      let data: unknown;
       try {
-        data = await tryGet({ limit: 100, per_page: 100 });
+        data = await tryGet({
+          tipoServico: 'INTERNET',
+          limit: 100,
+          per_page: 100,
+        });
       } catch {
-        data = await tryGet();
+        try {
+          data = await tryGet({ limit: 100, per_page: 100 });
+        } catch {
+          data = await tryGet();
+        }
       }
+
+      this.throwIfIspboxError(data, 'Erro ao listar cobranças');
+      return this.extractArray(data);
+    };
+
+    let cobrancas = await carregarPadrao();
+
+    try {
+      const janela = this.janelaVencimentoCobrancas();
+      const dataComPeriodo = await tryGet({
+        tipoServico: 'INTERNET',
+        limit: 200,
+        per_page: 200,
+        ...janela,
+      });
+      this.throwIfIspboxError(dataComPeriodo, 'Erro ao listar cobranças por período');
+      cobrancas = this.mesclarCobrancasPorId([
+        ...cobrancas,
+        ...this.extractArray(dataComPeriodo),
+      ]);
+    } catch (err) {
+      this.logger.warn(
+        `Falha ao complementar cobranças por vencimento cliente=${clientesId} servico=${servicosId}: ${this.formatHttpErrorForLog(err)}`,
+      );
     }
 
-    this.throwIfIspboxError(data, 'Erro ao listar cobranças');
-    return this.extractArray(data);
+    return cobrancas;
+  }
+
+  private janelaVencimentoCobrancas(): {
+    vencimentoInicial: string;
+    vencimentoFinal: string;
+  } {
+    const year = new Date().getFullYear();
+    return {
+      vencimentoInicial: `${year - 1}-01-01`,
+      vencimentoFinal: `${year + 1}-12-31`,
+    };
+  }
+
+  private mesclarCobrancasPorId(cobrancas: JsonRecord[]): JsonRecord[] {
+    const seen = new Set<string>();
+    const out: JsonRecord[] = [];
+
+    for (const cobranca of cobrancas) {
+      const id =
+        cobranca.id ??
+        cobranca.cobrancaId ??
+        cobranca.cobrancasId ??
+        cobranca.codigo ??
+        cobranca.numero;
+      const key = id != null && String(id).trim() ? String(id) : null;
+      if (key) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
+      out.push(cobranca);
+    }
+
+    return out;
   }
 
   /**

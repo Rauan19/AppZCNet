@@ -66,6 +66,10 @@ export function LoginScreen() {
         unknown
       >;
 
+      if (__DEV__) {
+        console.log('[login] response', res.status, data);
+      }
+
       if (!res.ok) {
         const raw = data.message;
         let msg = `Erro ${res.status}`;

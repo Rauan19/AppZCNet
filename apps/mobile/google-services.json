@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1010392860821",
+    "project_id": "notficacaoappzcnet",
+    "storage_bucket": "notficacaoappzcnet.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1010392860821:android:bdab820112838d3f2ff39c",
+        "android_client_info": {
+          "package_name": "com.rauh2020.zcnetcliente"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2RiM71KdsfHN6qvVi-dnvTQjwPBB9J3o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

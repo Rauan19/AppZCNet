@@ -13,7 +13,9 @@
     "api:ispbox-token": "npm run ispbox:token -w api",
     "ispbox:token": "npm run ispbox:token -w api",
     "mobile:install": "node scripts/reinstall-mobile-deps.cjs",
-    "mobile:reinstall": "node scripts/reinstall-mobile-deps.cjs"
+    "mobile:reinstall": "node scripts/reinstall-mobile-deps.cjs",
+    "mobile:build:android": "npm run build:android --prefix apps/mobile",
+    "mobile:build:android:prod": "npm run build:android:prod --prefix apps/mobile"
   },
   "dependencies": {
     "@nestjs/platform-express": "^11.0.1"
