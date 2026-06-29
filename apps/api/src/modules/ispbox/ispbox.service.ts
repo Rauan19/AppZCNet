@@ -371,37 +371,38 @@ export class IspboxService {
 
     let cobrancas = await carregarPadrao();
 
-    try {
-      const janela = this.janelaVencimentoCobrancas();
-      const dataComPeriodo = await tryGet({
-        tipoServico: 'INTERNET',
-        limit: 200,
-        per_page: 200,
-        ...janela,
-      });
-      this.throwIfIspboxError(dataComPeriodo, 'Erro ao listar cobranças por período');
-      cobrancas = this.mesclarCobrancasPorId([
-        ...cobrancas,
-        ...this.extractArray(dataComPeriodo),
-      ]);
-    } catch (err) {
-      this.logger.warn(
-        `Falha ao complementar cobranças por vencimento cliente=${clientesId} servico=${servicosId}: ${this.formatHttpErrorForLog(err)}`,
-      );
+    for (const janela of this.janelasAnuaisVencimentoCobrancas()) {
+      try {
+        const dataComPeriodo = await tryGet({
+          tipoServico: 'INTERNET',
+          limit: 200,
+          per_page: 200,
+          ...janela,
+        });
+        this.throwIfIspboxError(dataComPeriodo, 'Erro ao listar cobranças por período');
+        cobrancas = this.mesclarCobrancasPorId([
+          ...cobrancas,
+          ...this.extractArray(dataComPeriodo),
+        ]);
+      } catch (err) {
+        this.logger.warn(
+          `Falha ao complementar cobranças por vencimento cliente=${clientesId} servico=${servicosId} janela=${janela.vencimentoInicial}..${janela.vencimentoFinal}: ${this.formatHttpErrorForLog(err)}`,
+        );
+      }
     }
 
     return cobrancas;
   }
 
-  private janelaVencimentoCobrancas(): {
+  private janelasAnuaisVencimentoCobrancas(): {
     vencimentoInicial: string;
     vencimentoFinal: string;
-  } {
+  }[] {
     const year = new Date().getFullYear();
-    return {
-      vencimentoInicial: `${year - 1}-01-01`,
-      vencimentoFinal: `${year + 1}-12-31`,
-    };
+    return [year - 1, year, year + 1].map((y) => ({
+      vencimentoInicial: `${y}-01-01`,
+      vencimentoFinal: `${y}-12-31`,
+    }));
   }
 
   private mesclarCobrancasPorId(cobrancas: JsonRecord[]): JsonRecord[] {
