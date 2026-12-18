@@ -10,6 +10,7 @@ import { AppController } from './app.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { ClienteModule } from './modules/cliente/cliente.module';
+import { BotPaymentsModule } from './modules/bot-payments/bot-payments.module';
 import { BillingReminderModule } from './modules/push/billing-reminder.module';
 import { IspboxModule } from './modules/ispbox/ispbox.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -57,6 +58,7 @@ const apiRoot = resolveApiRoot();
     AuthModule,
     AdminModule,
     ClienteModule,
+    BotPaymentsModule,
     BillingReminderModule,
   ],
   controllers: [AppController],

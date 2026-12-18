@@ -15,6 +15,7 @@ export class IspboxService {
   private readonly logger = new Logger(IspboxService.name);
   private accessToken: string | null = null;
   private tokenExpiry = 0;
+  private tokenRequest: Promise<string> | null = null;
 
   constructor(
     private readonly http: HttpService,
@@ -44,6 +45,21 @@ export class IspboxService {
       return this.accessToken;
     }
 
+    if (!this.tokenRequest) {
+      this.tokenRequest = this.requestAccessToken(secret);
+    }
+
+    const request = this.tokenRequest;
+    try {
+      return await request;
+    } finally {
+      if (this.tokenRequest === request) {
+        this.tokenRequest = null;
+      }
+    }
+  }
+
+  private async requestAccessToken(secret: string): Promise<string> {
     const body = new URLSearchParams({
       client_id: this.clientId(),
       client_secret: secret,

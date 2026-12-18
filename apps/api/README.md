@@ -25,6 +25,14 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Bot WhatsApp
+
+O bot usa as rotas protegidas `/bot/pagamentos/*` para consultar clientes, serviços e cobranças
+e obter PIX ou boleto. Configure `BOT_API_TOKEN` com um segredo longo, aleatório e compartilhado
+somente com o servidor do bot. Essas rotas chamam o mesmo `IspboxService` usado pelo app, que
+mantém o token ISPBOX no backend; não exigem atualização do aplicativo publicado. Em produção,
+use HTTPS entre o bot e a API e não reutilize essa credencial no app móvel.
+
 ## Project setup
 
 ```bash
