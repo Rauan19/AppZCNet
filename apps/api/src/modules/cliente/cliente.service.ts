@@ -61,15 +61,38 @@ function inferOnlineItem(r: JsonRecord): boolean | null {
     'situacaoConexao',
   ];
   for (const k of statusKeys) {
-    const s = strScalar(r[k])?.toLowerCase() ?? '';
+    const s =
+      strScalar(r[k])
+        ?.toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') ?? '';
     if (!s) continue;
-    if (/online|conectad|ativo|^up$|linked|autenticad|sess[aã]o/i.test(s)) {
-      return true;
-    }
-    if (/offline|desconect|inativo|^down$|bloquead|encerrad/i.test(s)) {
+    if (
+      /offline|desconect|desativ|inativ|^down$|bloquead|encerrad|nao\s+(?:(?:esta|se encontra)\s+)?(?:conectad|ativ)/i.test(
+        s,
+      )
+    ) {
       return false;
     }
+    if (/online|conectad|ativ|^up$|linked|autenticad|sessao/i.test(s)) {
+      return true;
+    }
   }
+  return null;
+}
+
+export function interpretarEstadoInternet(raw: unknown): boolean | null {
+  const core = extrairNucleoStatusInternet(raw);
+  if (Array.isArray(core)) {
+    if (core.length === 0) return false;
+    const records = core.filter(isJsonRecord);
+    if (records.length === 0) return null;
+    const states = records.map(inferOnlineItem);
+    if (states.some((state) => state === true)) return true;
+    if (states.every((state) => state === false)) return false;
+    return null;
+  }
+  if (isJsonRecord(core)) return inferOnlineItem(core);
   return null;
 }
 

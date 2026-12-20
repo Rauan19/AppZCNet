@@ -33,6 +33,7 @@ import { PromocoesService } from '../promocoes/promocoes.service';
 import { InvoiceReminderService } from '../push/invoice-reminder.service';
 import { PushQueueService } from '../push/push-queue.service';
 import { PushService } from '../push/push.service';
+import { ConnectionMonitorService } from '../push/connection-monitor.service';
 import { AdminAuthService } from './admin-auth.service';
 
 const uploadsRoot = join(resolveApiRoot(), 'uploads', 'promotions');
@@ -51,6 +52,7 @@ export class AdminController {
     private readonly push: PushService,
     private readonly invoiceReminders: InvoiceReminderService,
     private readonly pushQueue: PushQueueService,
+    private readonly connectionMonitor: ConnectionMonitorService,
   ) {}
 
   @Post('auth/login')
@@ -131,6 +133,12 @@ export class AdminController {
   @UseGuards(JwtAdminGuard)
   pushStats() {
     return this.push.getStats();
+  }
+
+  @Get('conexoes/status')
+  @UseGuards(JwtAdminGuard)
+  connectionStatus() {
+    return this.connectionMonitor.listarResumo();
   }
 
   /** Dispara agora o job de lembretes de vencimento (D-2, D-1, hoje, D+1 atraso). */

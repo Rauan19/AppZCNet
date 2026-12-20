@@ -89,6 +89,33 @@ enum ScheduledPushStatus {
   FAILED
 }
 
+enum ConnectionMonitorStatus {
+  ONLINE
+  SUSPECTED_OFFLINE
+  OFFLINE
+  SUSPECTED_ONLINE
+}
+
+/// Estado monitorado para clientes com o app registrado para receber push.
+model ConnectionMonitorState {
+  clienteIspboxId    String                  @id @map("cliente_ispbox_id") @db.VarChar(64)
+  clienteNome        String                  @map("cliente_nome") @db.VarChar(200)
+  status             ConnectionMonitorStatus @default(ONLINE)
+  offlineSamples     Int                     @default(0) @map("offline_samples")
+  onlineSamples      Int                     @default(0) @map("online_samples")
+  offlineSince       DateTime?               @map("offline_since") @db.Timestamptz(6)
+  onlineSince        DateTime?               @map("online_since") @db.Timestamptz(6)
+  offlineConfirmedAt DateTime?               @map("offline_confirmed_at") @db.Timestamptz(6)
+  recoveredAt        DateTime?               @map("recovered_at") @db.Timestamptz(6)
+  lastCheckedAt      DateTime                @map("last_checked_at") @db.Timestamptz(6)
+  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, offlineConfirmedAt])
+  @@index([recoveredAt])
+  @@map("connection_monitor_states")
+}
+
 /// Fila de lembretes (ex.: “3 dias antes do vencimento”) — worker lê e dispara push.
 model ScheduledPush {
   id              String              @id @default(uuid()) @db.Uuid

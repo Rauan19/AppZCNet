@@ -33,6 +33,26 @@ somente com o servidor do bot. Essas rotas chamam o mesmo `IspboxService` usado 
 mantém o token ISPBOX no backend; não exigem atualização do aplicativo publicado. Em produção,
 use HTTPS entre o bot e a API e não reutilize essa credencial no app móvel.
 
+## Monitor de conexão
+
+A API verifica a cada cinco minutos os clientes ISPBOX que possuem um aparelho cadastrado para
+push no app. Só confirma uma queda após três verificações offline ao longo de pelo menos dez
+minutos; o retorno exige duas verificações online separadas por pelo menos cinco minutos.
+Respostas de status ausentes ou ambíguas não contam como queda nem retorno.
+
+Após retorno confirmado, o cliente recebe uma notificação individual no app e push; nomes de
+clientes nunca são enviados em avisos gerais. O painel `/painel`, na aba **Push (teste)**, lista
+clientes offline confirmados e os que voltaram nas últimas 24 horas. O endpoint administrativo
+é `GET /admin/conexoes/status`. Para pausar as consultas à ISPBOX, defina
+`CONNECTION_MONITOR_ENABLED=false`.
+
+Antes do deploy, aplique a migração do monitor:
+
+```bash
+npx prisma db push
+npx prisma generate
+```
+
 ## Project setup
 
 ```bash

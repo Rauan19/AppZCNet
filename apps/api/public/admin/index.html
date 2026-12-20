@@ -142,6 +142,25 @@
           <button class="btn-primary" type="button" id="btnTestPush">Enviar push de teste</button>
           <p id="pushMsg" class="ok hidden"></p>
         </div>
+        <div class="card">
+          <h2 style="margin:0 0 8px;font-size:1.1rem">Quedas e conexões recuperadas</h2>
+          <p class="sub" style="margin:0 0 12px">
+            Monitoramento a cada 5 minutos para clientes com app registrado. Quedas são confirmadas após 10 minutos e retornos após 5 minutos online estável.
+          </p>
+          <button class="btn-ghost" type="button" id="btnRefreshConnections">Atualizar conexões</button>
+          <p id="connectionMonitorChecked" class="sub"></p>
+          <div class="row">
+            <div style="flex:1;min-width:240px">
+              <h3>Offline confirmados</h3>
+              <div id="connectionMonitorOffline"></div>
+            </div>
+            <div style="flex:1;min-width:240px">
+              <h3>Voltaram nas últimas 24 horas</h3>
+              <div id="connectionMonitorRecovered"></div>
+            </div>
+          </div>
+          <p id="connectionMonitorError" class="err hidden"></p>
+        </div>
       </div>
 
       <div id="tabAnuncio" class="hidden">
@@ -310,7 +329,10 @@
         show('tabAnuncio', btn.dataset.tab === 'anuncio');
         show('tabPush', btn.dataset.tab === 'push');
         show('tabIndic', btn.dataset.tab === 'indic');
-        if (btn.dataset.tab === 'push') loadPushStats();
+        if (btn.dataset.tab === 'push') {
+          loadPushStats();
+          loadConnectionMonitor();
+        }
         if (btn.dataset.tab === 'indic') loadIndicacoes();
       };
     });
@@ -348,6 +370,46 @@
     }
 
     document.getElementById('btnRefreshPushStats').onclick = () => loadPushStats();
+    document.getElementById('btnRefreshConnections').onclick = () => loadConnectionMonitor();
+
+    function renderConnectionRows(elementId, rows, timestampKey) {
+      const container = document.getElementById(elementId);
+      container.replaceChildren();
+      if (!rows.length) {
+        const empty = document.createElement('p');
+        empty.className = 'sub';
+        empty.textContent = 'Nenhum cliente nesta lista.';
+        container.appendChild(empty);
+        return;
+      }
+      rows.forEach((row) => {
+        const item = document.createElement('div');
+        item.className = 'item';
+        const name = document.createElement('strong');
+        name.textContent = row.nome || 'Cliente sem nome';
+        const detail = document.createElement('div');
+        detail.className = 'sub';
+        const date = row[timestampKey] ? new Date(row[timestampKey]).toLocaleString('pt-BR') : 'Horário indisponível';
+        detail.textContent = `ID ${row.clienteIspboxId} · ${date}`;
+        item.append(name, detail);
+        container.appendChild(item);
+      });
+    }
+
+    async function loadConnectionMonitor() {
+      const error = document.getElementById('connectionMonitorError');
+      error.classList.add('hidden');
+      try {
+        const status = await apiJson('/admin/conexoes/status');
+        document.getElementById('connectionMonitorChecked').textContent =
+          `Última atualização: ${new Date(status.checkedAt).toLocaleString('pt-BR')}`;
+        renderConnectionRows('connectionMonitorOffline', status.offline || [], 'desde');
+        renderConnectionRows('connectionMonitorRecovered', status.recovered || [], 'em');
+      } catch (e) {
+        error.textContent = e.message;
+        error.classList.remove('hidden');
+      }
+    }
 
     document.getElementById('btnTestPush').onclick = async () => {
       const btn = document.getElementById('btnTestPush');

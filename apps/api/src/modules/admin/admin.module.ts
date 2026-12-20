@@ -4,6 +4,7 @@ import { AnunciosEntradaModule } from '../anuncios-entrada/anuncios-entrada.modu
 import { IndicacoesModule } from '../indicacoes/indicacoes.module';
 import { PromocoesModule } from '../promocoes/promocoes.module';
 import { BillingReminderModule } from '../push/billing-reminder.module';
+import { ConnectionMonitorModule } from '../push/connection-monitor.module';
 import { PushModule } from '../push/push.module';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminController } from './admin.controller';
@@ -15,6 +16,7 @@ import { AdminController } from './admin.controller';
     AnunciosEntradaModule,
     IndicacoesModule,
     PushModule,
+    ConnectionMonitorModule,
     BillingReminderModule,
   ],
   controllers: [AdminController],
